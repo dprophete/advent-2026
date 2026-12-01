@@ -1,36 +1,14 @@
+import gleam/dict.{type Dict}
 import gleam/int
 import gleam/list
+import gleam/option
 import gleam/string
-import utils.{if_then_else, pp_day, time_it}
+import utils.{pp_day, time_it}
 
-type LR {
-  L
-  R
-}
-
-type Line {
-  Line(dir: LR, dist: Int)
-}
-
-fn parse_line(line: String) -> Line {
-  let dir_char = string.slice(line, 0, 1)
-  let dist_str = string.slice(line, 1, string.length(line))
-
-  let dir = case dir_char {
-    "L" -> L
-    "R" -> R
-    _ -> panic as "Invalid direction"
-  }
-
-  let assert Ok(dist) = int.parse(dist_str)
-
-  Line(dir: dir, dist: dist)
-}
-
-fn parse_content(content: String) -> List(Line) {
+fn parse_content(content: String) -> List(Int) {
   content
   |> string.split("\n")
-  |> list.map(parse_line)
+  |> list.filter_map(int.parse)
 }
 
 // --------------------------------------------------------------------------------
@@ -39,46 +17,32 @@ fn parse_content(content: String) -> List(Line) {
 
 pub fn p1(content) -> Int {
   let lines = parse_content(content)
-
-  let start = #(50, 0)
-  let #(_, zeros) =
-    lines
-    |> list.fold(start, fn(acc, line) {
-      let #(dial, zeros) = acc
-      let Line(dir:, dist:) = line
-      let sign_dist = if_then_else(dir == L, -dist, dist)
-      let new_dial = { dial + sign_dist } |> utils.pos_mod(100)
-      let extra = if_then_else(new_dial == 0, 1, 0)
-      #(new_dial, zeros + extra)
-    })
-  zeros
+  lines
+  |> list.fold(dict.new(), fn(acc: Dict(Int, Int), el: Int) {
+    acc |> dict.upsert(el, fn(count) { option.unwrap(count, 0) + 1 })
+  })
+  |> dict.to_list()
+  |> list.sort(fn(a, b) { int.compare(b.1, a.1) })
+  |> list.map(fn(x) { x.0 })
+  |> list.take(3)
+  |> utils.list_product()
 }
 
 // --------------------------------------------------------------------------------
 // p2
 // --------------------------------------------------------------------------------
 
-pub fn p2(content: String) -> Int {
+pub fn p2(content) -> Int {
   let lines = parse_content(content)
-
-  let start = #(50, 0)
-  let #(_, zeros) =
-    lines
-    |> list.fold(start, fn(acc, line) {
-      let #(dial, zeros) = acc
-      let Line(dir:, dist:) = line
-      let sign_dist = if_then_else(dir == L, -dist, dist)
-      let new_dial = { dial + sign_dist } |> utils.pos_mod(100)
-      let nb_full_rots = dist / 100
-      let extra = case dial, dial + { sign_dist % 100 } {
-        0, _ -> 0
-        _, n if n >= 100 -> 1
-        _, n if n <= 0 -> 1
-        _, _ -> 0
-      }
-      #(new_dial, zeros + nb_full_rots + extra)
-    })
-  zeros
+  lines
+  |> list.fold(dict.new(), fn(acc: Dict(Int, Int), el: Int) {
+    acc |> dict.upsert(el, fn(count) { option.unwrap(count, 0) + 1 })
+  })
+  |> dict.to_list()
+  |> list.sort(fn(a, b) { int.compare(a.1, b.1) })
+  |> list.map(fn(x) { x.0 })
+  |> list.take(3)
+  |> utils.list_product()
 }
 
 // --------------------------------------------------------------------------------
@@ -86,9 +50,9 @@ pub fn p2(content: String) -> Int {
 // --------------------------------------------------------------------------------
 
 pub fn main() {
-  pp_day("Day 1: Secret Entrance")
-  assert time_it(p1, "p1", "data/01_sample.txt") == 3
-  assert time_it(p1, "p1", "data/01_input.txt") == 1129
-  assert time_it(p2, "p2", "data/01_sample.txt") == 6
-  assert time_it(p2, "p2", "data/01_input.txt") == 6638
+  pp_day("Day 1: Dusty Shed")
+  assert time_it(p1, "p1", "data/01_sample.txt") == 186_276
+  assert time_it(p1, "p1", "data/01_input.txt") == 64_195_560
+  assert time_it(p2, "p2", "data/01_sample.txt") == 193_050
+  assert time_it(p2, "p2", "data/01_input.txt") == 294_123_312
 }
