@@ -35,6 +35,33 @@ def p1(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 
+def p2(content: str) -> int:
+    mat = parse_content(content)
+    size = len(mat)
+
+    def at(x: int, y: int) -> str:
+        if 0 <= x < size and 0 <= y < size:
+            return mat[y][x]
+        return ""
+
+    nb_trees = 0
+    for x in range(size):
+        for y in range(size):
+            # found a tree, check if it can be the top left corner of a square
+            if at(x, y) == "#":
+                max_w = size - x
+                max_h = size - y
+                for w in range(1, max_w):
+                    for h in range(max_h):
+                        if (
+                            at(x + w, y + h) == "#"
+                            and at(x + w - h, y + h + w) == "#"
+                            and at(x - h, y + w) == "#"
+                        ):
+                            nb_trees += 1
+    return nb_trees
+
+
 # --------------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------------
@@ -51,8 +78,12 @@ assert time_it(p1, "p1", "data/03_sample08.txt") == 2
 assert time_it(p1, "p1", "data/03_sample09.txt") == 5
 assert time_it(p1, "p1", "data/03_sample10.txt") == 30
 assert time_it(p1, "p1", "data/03_input.txt") == 329
-# assert time_it(p2, "p2", "data/02_sample4.txt") == 32
-# assert time_it(p2, "p2", "data/02_sample5.txt") == 33
-# assert time_it(p2, "p2", "data/02_sample6.txt") == 55
-# assert time_it(p2, "p2", "data/02_sample7.txt") == 103
-# assert time_it(p2, "p2", "data/02_input.txt") == 6031
+assert time_it(p2, "p2", "data/03_sample11.txt") == 1
+assert time_it(p2, "p2", "data/03_sample12.txt") == 1
+assert time_it(p2, "p2", "data/03_sample13.txt") == 1
+assert time_it(p2, "p2", "data/03_sample14.txt") == 1
+assert time_it(p2, "p2", "data/03_sample15.txt") == 6
+assert time_it(p2, "p2", "data/03_sample16.txt") == 6
+assert time_it(p2, "p2", "data/03_sample17.txt") == 5
+assert time_it(p2, "p2", "data/03_sample18.txt") == 196
+assert time_it(p2, "p2", "data/03_input.txt") == 1622
