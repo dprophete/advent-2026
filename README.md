@@ -2,7 +2,9 @@
 
 https://adventofcode.com/2026
 
-Third year doing it. This year, there will only be 12 days. I am doing it python. Haven't done any python in a while so this will be a good exercise. 
+Fourth year doing it. This year, I am doing it python. Haven't done any python in a while so this will be a good exercise. 
+
+Previous year (in gleam): https://github.com/dprophete/advent-2025
 
 ## running
 
