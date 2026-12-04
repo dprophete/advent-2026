@@ -6,8 +6,6 @@ from collections.abc import Iterator
 
 from utils import pp_day, time_it
 
-colors = "roygbv"
-
 
 def parse_content(content: str) -> list[str]:
     return [line for line in content.splitlines()]
@@ -32,16 +30,24 @@ def nb_instructions(code: str) -> int:
     min_len = len(code)
     count = 0
     for candidate in candidates(code):
-        # count += 1
-        # if count % 10000 == 0:
-        #     print(f"count: {count}, min_len: {min_len}")
+        count += 1
+        if count % 10000 == 0:
+            print(f"count: {count}, min_len: {min_len}")
         if len(set(candidate)) >= min_len:
             continue
-        min_len = min(min_len, inner_nb_instructions(candidate, min_len))
+        mb_min_len = inner_nb_instructions(candidate, min_len)
+        # if (code == "o??v???y" and mb_min_len == 5) or (
+        #     code == "??bg?v??" and mb_min_len == 4
+        # ):
+        #     print(f"[DDA] day04:: candidate: {candidate}, mb_min_len: {mb_min_len}")
+        #
+        min_len = min(min_len, mb_min_len)
+    # print(f"[DDA] day04:: nb_instructions: code: {code}, min_len: {min_len}")
     return min_len
 
 
 def candidates(code: str) -> Iterator[str]:
+    colors = set(code)
     # every way to fill the '?'s with colors, e.g. "r?" -> "rr", "ro", ..., "rv"
     parts = [colors if c == "?" else c for c in code]
     for combo in itertools.product(*parts):
@@ -50,7 +56,8 @@ def candidates(code: str) -> Iterator[str]:
 
 def inner_nb_instructions(code: str, current_min: int) -> int:
     len_code = len(code)
-    for i in range(2, current_min):
+    min_len = len(set(code))
+    for i in range(min_len, current_min):
         pattern = code[:i]
         len_pattern = i
         test_pattern = pattern * (math.ceil(len_code / len_pattern))
