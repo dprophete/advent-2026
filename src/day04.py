@@ -24,16 +24,20 @@ def nb_instructions(code: str) -> int:
         return 1
     # see if we have NO '?' in the code
     if "?" not in code:
-        return inner_nb_instructions(code)
+        return inner_nb_instructions(code, len(code))
     # see if we have all the same characters in the code except for some ?s
     if len(set(code) - {"?"}) <= 1:
         return 1
     # let's find the smallest inner_solve_code for all candidates
     min_len = len(code)
+    count = 0
     for candidate in candidates(code):
+        # count += 1
+        # if count % 10000 == 0:
+        #     print(f"count: {count}, min_len: {min_len}")
         if len(set(candidate)) >= min_len:
             continue
-        min_len = min(min_len, inner_nb_instructions(candidate))
+        min_len = min(min_len, inner_nb_instructions(candidate, min_len))
     return min_len
 
 
@@ -44,12 +48,12 @@ def candidates(code: str) -> Iterator[str]:
         yield "".join(combo)
 
 
-def inner_nb_instructions(code: str) -> int:
+def inner_nb_instructions(code: str, current_min: int) -> int:
     len_code = len(code)
-    for i in range(1, len_code):
+    for i in range(1, current_min):
         pattern = code[:i]
-        len_pattern = len(pattern)
-        test_pattern = (pattern * (math.ceil(len_code / len_pattern)))[:len_code]
+        len_pattern = i
+        test_pattern = pattern * (math.ceil(len_code / len_pattern))
         if test_pattern[:len_code] == code:
             return len_pattern
     return len_code
