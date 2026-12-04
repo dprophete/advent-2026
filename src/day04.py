@@ -18,20 +18,20 @@ def parse_content(content: str) -> list[str]:
 # --------------------------------------------------------------------------------
 
 
-def solve_code(code: str) -> int:
+def nb_instructions(code: str) -> int:
     # see if we only have '?' in the code
     if all(c == "?" for c in code):
         return 1
     # see if we have NO '?' in the code
     if "?" not in code:
-        return inner_solve_code(code)
+        return inner_nb_instructions(code)
     # see if we have all the same characters in the code except for some ?s
     if len(set(code) - {"?"}) <= 1:
         return 1
     # let's find the smallest inner_solve_code for all candidates
     min_len = len(code)
     for candidate in candidates(code):
-        min_len = min(min_len, inner_solve_code(candidate))
+        min_len = min(min_len, inner_nb_instructions(candidate))
     return min_len
 
 
@@ -42,7 +42,7 @@ def candidates(code: str) -> Iterator[str]:
         yield "".join(combo)
 
 
-def inner_solve_code(code: str) -> int:
+def inner_nb_instructions(code: str) -> int:
     len_code = len(code)
     for i in range(1, len_code):
         pattern = code[:i]
@@ -55,8 +55,8 @@ def inner_solve_code(code: str) -> int:
 
 def p1(content: str) -> int:
     codes = parse_content(content)
-    insts = [solve_code(code) for code in codes]
-    return sum(insts)
+    all_instructions = [nb_instructions(code) for code in codes]
+    return sum(all_instructions)
 
 
 # --------------------------------------------------------------------------------
