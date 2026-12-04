@@ -19,14 +19,14 @@ def parse_content(content: str) -> list[str]:
 
 
 def nb_instructions(code: str) -> int:
-    # see if we only have '?' in the code
-    if all(c == "?" for c in code):
+    # see if we only have the same char
+    if len(set(code)) == 1:
         return 1
     # see if we have NO '?' in the code
     if "?" not in code:
         return inner_nb_instructions(code, len(code))
     # see if we have all the same characters in the code except for some ?s
-    if len(set(code) - {"?"}) <= 1:
+    if len(set(code) - {"?"}) == 1:
         return 1
     # let's find the smallest inner_solve_code for all candidates
     min_len = len(code)
@@ -50,7 +50,7 @@ def candidates(code: str) -> Iterator[str]:
 
 def inner_nb_instructions(code: str, current_min: int) -> int:
     len_code = len(code)
-    for i in range(1, current_min):
+    for i in range(2, current_min):
         pattern = code[:i]
         len_pattern = i
         test_pattern = pattern * (math.ceil(len_code / len_pattern))
