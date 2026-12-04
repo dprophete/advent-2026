@@ -31,6 +31,8 @@ def nb_instructions(code: str) -> int:
     # let's find the smallest inner_solve_code for all candidates
     min_len = len(code)
     for candidate in candidates(code):
+        if len(set(candidate)) >= min_len:
+            continue
         min_len = min(min_len, inner_nb_instructions(candidate))
     return min_len
 
@@ -64,12 +66,19 @@ def p1(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 
+def p2(content: str) -> int:
+    codes = parse_content(content)
+    code = "".join(codes)
+    return nb_instructions(code)
+
+
 # --------------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------------
 
 pp_day("Day 4: Perilous Pier")
-assert time_it(p1, "p1", "data/04_sample.txt") == 16
+assert time_it(p1, "p1", "data/04_sample1.txt") == 16
 assert time_it(p1, "p1", "data/04_input.txt") == 7954
+# assert time_it(p2, "p2", "data/04_sample2.txt") == 16
 # assert time_it(p2, "p2", "data/04_sample.txt") == 193_050
 # assert time_it(p2, "p2", "data/04_input.txt") == 294_123_312
