@@ -1,0 +1,75 @@
+#!/usr/bin/env python
+
+import itertools
+import math
+from collections.abc import Iterator
+
+from utils import pp_day, time_it
+
+colors = "roygbv"
+
+
+def parse_content(content: str) -> list[str]:
+    return [line for line in content.splitlines()]
+
+
+# --------------------------------------------------------------------------------
+# p1
+# --------------------------------------------------------------------------------
+
+
+def solve_code(code: str) -> int:
+    # see if we only have '?' in the code
+    if all(c == "?" for c in code):
+        return 1
+    # see if we have NO '?' in the code
+    if "?" not in code:
+        return inner_solve_code(code)
+    # see if we have all the same characters in the code except for some ?s
+    if len(set(code) - {"?"}) <= 1:
+        return 1
+    # let's find the smallest inner_solve_code for all candidates
+    min_len = len(code)
+    for candidate in candidates(code):
+        min_len = min(min_len, inner_solve_code(candidate))
+    return min_len
+
+
+def candidates(code: str) -> Iterator[str]:
+    # every way to fill the '?'s with colors, e.g. "r?" -> "rr", "ro", ..., "rv"
+    parts = [colors if c == "?" else c for c in code]
+    for combo in itertools.product(*parts):
+        yield "".join(combo)
+
+
+def inner_solve_code(code: str) -> int:
+    len_code = len(code)
+    for i in range(1, len_code):
+        pattern = code[:i]
+        len_pattern = len(pattern)
+        test_pattern = (pattern * (math.ceil(len_code / len_pattern)))[:len_code]
+        if test_pattern[:len_code] == code:
+            return len_pattern
+    return len_code
+
+
+def p1(content: str) -> int:
+    codes = parse_content(content)
+    insts = [solve_code(code) for code in codes]
+    return sum(insts)
+
+
+# --------------------------------------------------------------------------------
+# p2
+# --------------------------------------------------------------------------------
+
+
+# --------------------------------------------------------------------------------
+# main
+# --------------------------------------------------------------------------------
+
+pp_day("Day 4: Perilous Pier")
+assert time_it(p1, "p1", "data/04_sample.txt") == 16
+assert time_it(p1, "p1", "data/04_input.txt") == 7954
+# assert time_it(p2, "p2", "data/04_sample.txt") == 193_050
+# assert time_it(p2, "p2", "data/04_input.txt") == 294_123_312
