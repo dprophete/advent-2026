@@ -3,14 +3,13 @@
 
 from utils import pp_day, time_it
 
-
-def parse_content(content: str) -> list[str]:
-    return [line for line in content.splitlines()]
-
-
 # --------------------------------------------------------------------------------
 # p1
 # --------------------------------------------------------------------------------
+
+
+def parse_content(content: str) -> list[str]:
+    return [line for line in content.splitlines()]
 
 
 # check if two strings are "maybe equal", meaning that they are equal except for '?'s which can match any character

@@ -2,23 +2,15 @@
 
 import itertools
 from collections.abc import Callable
-from dataclasses import dataclass
 
-from typing_extensions import override
-
-from utils import pp_day, time_it  # noqa: I001
+from utils import pp_day, time_it
 
 Op = Callable[[int], int]
 
 
-@dataclass
-class Button:
-    btn: str
-    op: Op
-
-    @override
-    def __repr__(self) -> str:
-        return self.btn
+# --------------------------------------------------------------------------------
+# p1
+# --------------------------------------------------------------------------------
 
 
 def op_set(val: int) -> Op:
@@ -45,11 +37,7 @@ def op_bksp() -> Op:
     return lambda current: current // 10
 
 
-def parse_btn(btn: str) -> Button:
-    return Button(btn, parse_op(btn))
-
-
-def parse_op(btn: str) -> Op:
+def parse_btn(btn: str) -> Op:
     btn = btn[1:-1]
     if btn == "oct":
         return op_oct()
@@ -64,20 +52,15 @@ def parse_op(btn: str) -> Op:
     return op_set(int(btn))
 
 
-def parse_content(content: str) -> list[Button]:
+def parse_content(content: str) -> list[Op]:
     return [parse_btn(btn) for btn in content.split(" ")]
 
 
-def apply_btns(btns: list[Button]) -> int:
+def apply_btns(btns: list[Op]) -> int:
     current = 0
     for btn in btns:
-        current = btn.op(current)
+        current = btn(current)
     return current
-
-
-# --------------------------------------------------------------------------------
-# p1
-# --------------------------------------------------------------------------------
 
 
 def p1(content: str) -> int:
@@ -98,10 +81,21 @@ def p1(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 
-# def p2(content: str) -> int:
-#     codes = parse_content(content)
-#     code = "".join(codes)
-#     return find_min_length(code)
+def p2(content: str) -> int:
+    all_btns = parse_content(content)
+    visited: set[int] = {0}
+    queue = [[0]]
+
+    while len(queue) > 0:
+        results = queue.pop()  # last in, first out -> DFS (change to .pop(0) for BFS)
+        for result in results:
+            for btn in all_btns:
+                new_result = btn(result)
+                if new_result <= 9999 and new_result not in visited:
+                    visited.add(new_result)
+                    queue.append([new_result])
+
+    return sum(visited)
 
 
 # --------------------------------------------------------------------------------
@@ -111,5 +105,5 @@ def p1(content: str) -> int:
 pp_day("Day 5: Rhythmic Factory")
 assert time_it(p1, "p1", "data/05_sample.txt") == 4268
 assert time_it(p1, "p1", "data/05_input.txt") == 18798
-# assert time_it(p2, "p2", "data/05_sample.txt") == 16
-# assert time_it(p2, "p2", "data/05_input.txt") == 1755
+assert time_it(p2, "p2", "data/05_sample.txt") == 35332647
+assert time_it(p2, "p2", "data/05_input.txt") == 41088027

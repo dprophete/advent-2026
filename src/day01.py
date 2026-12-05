@@ -4,6 +4,10 @@ import math
 
 from utils import pp_day, time_it
 
+# --------------------------------------------------------------------------------
+# p1
+# --------------------------------------------------------------------------------
+
 
 def parse_content(content: str) -> list[int]:
     return [int(line) for line in content.splitlines()]
@@ -14,11 +18,6 @@ def count(nbs: list[int]) -> dict[int, int]:
     for nb in nbs:
         counts[nb] = counts.get(nb, 0) + 1
     return counts
-
-
-# --------------------------------------------------------------------------------
-# p1
-# --------------------------------------------------------------------------------
 
 
 def p1(content: str) -> int:
