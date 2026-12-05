@@ -1,8 +1,5 @@
 #!/usr/bin/env python
 
-import itertools
-import math
-from collections.abc import Iterator
 
 from utils import pp_day, time_it
 
@@ -16,59 +13,51 @@ def parse_content(content: str) -> list[str]:
 # --------------------------------------------------------------------------------
 
 
-def nb_instructions(code: str) -> int:
-    # see if we only have the same char
-    if len(set(code)) == 1:
-        return 1
-    # see if we have NO '?' in the code
-    if "?" not in code:
-        return inner_nb_instructions(code, len(code))
-    # see if we have all the same characters in the code except for some ?s
-    if len(set(code) - {"?"}) == 1:
-        return 1
-    # let's find the smallest inner_solve_code for all candidates
-    min_len = len(code)
-    count = 0
-    for candidate in candidates(code):
-        count += 1
-        if count % 10000 == 0:
-            print(f"count: {count}, min_len: {min_len}")
-        if len(set(candidate)) >= min_len:
-            continue
-        mb_min_len = inner_nb_instructions(candidate, min_len)
-        # if (code == "o??v???y" and mb_min_len == 5) or (
-        #     code == "??bg?v??" and mb_min_len == 4
-        # ):
-        #     print(f"[DDA] day04:: candidate: {candidate}, mb_min_len: {mb_min_len}")
-        #
-        min_len = min(min_len, mb_min_len)
-    # print(f"[DDA] day04:: nb_instructions: code: {code}, min_len: {min_len}")
-    return min_len
+def is_mb_equal(str1: str, str2: str) -> bool:
+    return all(c1 == c2 or c1 == "?" or c2 == "?" for c1, c2 in zip(str1, str2))
 
 
-def candidates(code: str) -> Iterator[str]:
-    colors = set(code)
-    # every way to fill the '?'s with colors, e.g. "r?" -> "rr", "ro", ..., "rv"
-    parts = [colors if c == "?" else c for c in code]
-    for combo in itertools.product(*parts):
-        yield "".join(combo)
+# pad the string with '?'s to make it a multiple of len_chunk
+def pad_str(s: str, len_chunk: int) -> str:
+    len_s = len(s)
+    if len_s % len_chunk == 0:
+        return s
+    return s + "?" * (len_chunk - (len_s % len_chunk))
 
 
-def inner_nb_instructions(code: str, current_min: int) -> int:
+def all_chunks(s: str, len_chunk: int) -> list[str]:
+    return [s[i : i + len_chunk] for i in range(0, len(s), len_chunk)]
+
+
+def are_all_chunks_mb_equals(chunks: list[str]) -> bool:
+    len_chunks = len(chunks)
+    for i in range(len_chunks):
+        for j in range(i + 1, len_chunks):
+            if not is_mb_equal(chunks[i], chunks[j]):
+                return False
+    return True
+
+
+def find_instr_length(code: str) -> int:
+    excluded: set[int] = set()
+
     len_code = len(code)
-    min_len = len(set(code))
-    for i in range(min_len, current_min):
-        pattern = code[:i]
-        len_pattern = i
-        test_pattern = pattern * (math.ceil(len_code / len_pattern))
-        if test_pattern[:len_code] == code:
-            return len_pattern
-    return len_code
+    for i in range(1, len_code):
+        code2 = pad_str(code, i)
+        chunks = all_chunks(code2, i)
+
+        for c in chunks:
+            if are_all_chunks_mb_equals(chunks) and is_mb_equal(c * len(chunks), code2):
+                continue
+            excluded.add(i)
+
+    potential = set(range(1, len_code + 1)) - excluded
+    return min(potential)
 
 
 def p1(content: str) -> int:
     codes = parse_content(content)
-    all_instructions = [nb_instructions(code) for code in codes]
+    all_instructions = [find_instr_length(code) for code in codes]
     return sum(all_instructions)
 
 
@@ -80,7 +69,7 @@ def p1(content: str) -> int:
 def p2(content: str) -> int:
     codes = parse_content(content)
     code = "".join(codes)
-    return nb_instructions(code)
+    return find_instr_length(code)
 
 
 # --------------------------------------------------------------------------------
@@ -90,6 +79,5 @@ def p2(content: str) -> int:
 pp_day("Day 4: Perilous Pier")
 assert time_it(p1, "p1", "data/04_sample1.txt") == 16
 assert time_it(p1, "p1", "data/04_input.txt") == 7954
-# assert time_it(p2, "p2", "data/04_sample2.txt") == 16
-# assert time_it(p2, "p2", "data/04_sample.txt") == 193_050
-# assert time_it(p2, "p2", "data/04_input.txt") == 294_123_312
+assert time_it(p2, "p2", "data/04_sample2.txt") == 16
+assert time_it(p2, "p2", "data/04_input.txt") == 1755
