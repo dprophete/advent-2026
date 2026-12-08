@@ -6,3 +6,4 @@
 ./src/day04.py
 ./src/day05.py
 ./src/day06.py
+./src/day07.py
