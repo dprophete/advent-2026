@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from z3 import ArithRef, ModelRef, RatNumRef, Real, Solver, sat
+
 from utils import pp_day, time_it
 
 Point = tuple[int, int]
@@ -31,125 +33,149 @@ class NodeBetween:
 
 type Node = NodeAt | NodeFrom | NodeBetween
 
-Graph = list[Node]
-
 # --------------------------------------------------------------------------------
 # p1
 # --------------------------------------------------------------------------------
 
 
-def parse_content(content: str) -> Graph:
-    graph: Graph = []
-    for line in content.splitlines():
-        words = line.split(" ")
+def parse_node(line: str) -> Node:
+    words = line.split(" ")
 
-        # E is at 10379,13888
-        if words[2] == "at":
-            x, y = words[3].split(",")
-            x = int(x)
-            y = int(y)
-            var = words[0]
-            graph.append(NodeAt(var, x, y))
-            continue
+    # E is at 10379,13888
+    if words[2] == "at":
+        x, y = words[3].split(",")
+        x = int(x)
+        y = int(y)
+        var = words[0]
+        return NodeAt(var, x, y)
 
-        # B is +17,-161 from A
-        if words[3] == "from":
-            dx, dy = words[2].split(",")
-            dx = int(dx)
-            dy = int(dy)
-            var = words[0]
-            src = words[4]
-            graph.append(NodeFrom(var, dx, dy, src))
-            continue
+    # B is +17,-161 from A
+    elif words[3] == "from":
+        dx, dy = words[2].split(",")
+        dx = int(dx)
+        dy = int(dy)
+        var = words[0]
+        src = words[4]
+        return NodeFrom(var, dx, dy, src)
 
-        # D is between E and B
-        if words[2] == "between":
-            var = words[0]
-            var1 = words[3]
-            var2 = words[5]
-            graph.append(NodeBetween(var, var1, var2))
+    # D is between E and B
+    elif words[2] == "between":
+        # var1 --- var --- var2
+        var = words[0]
+        var1 = words[3]
+        var2 = words[5]
+        return NodeBetween(var, var1, var2)
 
-    return graph
+    else:
+        raise ValueError(f"Unknown line: {line}")
+
+
+def parse_content(content: str) -> list[Node]:
+    return [parse_node(line) for line in content.splitlines()]
 
 
 def p1(content: str) -> Point:
-    (graph) = parse_content(content)
+    nodes = parse_content(content)
     resolved: dict[str, Point] = {}
 
-    def resolve(graph: Graph) -> None:
-        found_one = False
+    while True:
+        remaining_nodes: list[Node] = []
 
-        graph2: list[Node] = []
-
-        for node in graph:
-            found = False
-
+        for node in nodes:
             if isinstance(node, NodeAt):
                 resolved[node.var] = (node.x, node.y)
-                print(f"[DDA] day07:: solved {node.var} -> {resolved[node.var]}")
-                found = True
 
-            if isinstance(node, NodeFrom):
-                # var -- src
-                if node.src in resolved:
-                    (x_src, y_src) = resolved[node.src]
-                    resolved[node.var] = (x_src + node.dx, y_src + node.dy)
-                    print(f"[DDA] day07:: solved {node.var} -> {resolved[node.var]}")
-                    found = True
+            elif isinstance(node, NodeFrom) and node.src in resolved:
+                (x_src, y_src) = resolved[node.src]
+                resolved[node.var] = (x_src + node.dx, y_src + node.dy)
 
-                if node.var in resolved:
-                    (x_var, y_var) = resolved[node.var]
-                    resolved[node.src] = (x_var - node.dx, y_var - node.dy)
-                    print(f"[DDA] day07:: solved {node.src} -> {resolved[node.src]}")
-                    found = True
+            elif (
+                isinstance(node, NodeBetween)
+                and node.nd1 in resolved
+                and node.nd2 in resolved
+            ):
+                # we can resolve var
+                (x1, y1) = resolved[node.nd1]
+                (x2, y2) = resolved[node.nd2]
+                resolved[node.var] = ((x1 + x2) // 2, (y1 + y2) // 2)
 
-            if isinstance(node, NodeBetween):
-                # nd1 -- var -- nd2
-                # 10  -- 25  -- 40
-                if node.nd1 in resolved and node.nd2 in resolved:
-                    # we can resolve var
-                    (x1, y1) = resolved[node.nd1]
-                    (x2, y2) = resolved[node.nd2]
-                    resolved[node.var] = ((x1 + x2) // 2, (y1 + y2) // 2)
-                    print(f"[DDA] day07:: solved {node.var} -> {resolved[node.var]}")
-                    found = True
-
-                if node.nd1 in resolved and node.var in resolved:
-                    # we can resolve nd2
-                    (x1, y1) = resolved[node.nd1]
-                    (x_var, y_var) = resolved[node.var]
-                    resolved[node.nd2] = (x_var + (x_var - x1), y_var + (y_var - y1))
-                    print(f"[DDA] day07:: solved {node.nd2} -> {resolved[node.nd2]}")
-                    found = True
-
-                if node.nd2 in resolved and node.var in resolved:
-                    # we can resolve nd1
-                    (x2, y2) = resolved[node.nd2]
-                    (x_var, y_var) = resolved[node.var]
-                    resolved[node.nd1] = (x_var - (x2 - x_var), y_var - (y2 - y_var))
-                    print(f"[DDA] day07:: solved {node.nd1} -> {resolved[node.nd1]}")
-                    found = True
-
-            if found:
-                found_one = True
             else:
-                graph2.append(node)
+                # node not processed -> we'll process it in the next iteration
+                remaining_nodes.append(node)
 
-        if found_one:
-            resolve(graph2)
+        if remaining_nodes == nodes:
+            # we didn't process anything -> we are done then
+            break
         else:
-            for node in graph2:
-                print(f"[DDA] day07:: unresolved {node}")
+            nodes = remaining_nodes
 
-    resolve(graph)
-    # xx = resolved["X"]
-    # print(f"[DDA] day07::xx {xx}")
     return resolved["SHOVEL"]
 
 
 # --------------------------------------------------------------------------------
 # p2
 # --------------------------------------------------------------------------------
+
+
+def p2(solve_for: str):
+    def inner(content: str) -> Point:
+        nodes = parse_content(content)
+
+        # find all vars
+        all_node_names: set[str] = set()
+        for node in nodes:
+            if isinstance(node, NodeAt):
+                all_node_names.add(node.var)
+            elif isinstance(node, NodeFrom):
+                all_node_names.add(node.var)
+                all_node_names.add(node.src)
+            elif isinstance(node, NodeBetween):
+                all_node_names.add(node.var)
+                all_node_names.add(node.nd1)
+                all_node_names.add(node.nd2)
+
+        # m[v] can be many things (func, vector, None...): narrow it to a rational value,
+        # then make sure it's a whole number
+        def int_value(m: ModelRef, v: ArithRef) -> int:
+            val = m[v]
+            assert isinstance(val, RatNumRef)
+            frac = val.as_fraction()
+            if frac.denominator != 1:
+                raise ValueError(f"{v} is not an integer: {frac}")
+            return frac.numerator
+
+        # one (x, y) pair of z3 reals per node name.
+        # Reals, not Ints: some intermediate points sit on half coordinates, and
+        # forcing them to be ints (or rounding the midpoint) makes the system
+        # unsat or leaves it underdetermined.
+        xs = {name: Real(f"x_{name}") for name in all_node_names}
+        ys = {name: Real(f"y_{name}") for name in all_node_names}
+
+        s = Solver()
+        for node in nodes:
+            if isinstance(node, NodeAt):
+                s.add(xs[node.var] == node.x, ys[node.var] == node.y)
+            elif isinstance(node, NodeFrom):
+                s.add(
+                    xs[node.var] == xs[node.src] + node.dx,
+                    ys[node.var] == ys[node.src] + node.dy,
+                )
+            elif isinstance(node, NodeBetween):
+                # exact midpoint, written without division
+                s.add(
+                    2 * xs[node.var] == xs[node.nd1] + xs[node.nd2],
+                    2 * ys[node.var] == ys[node.nd1] + ys[node.nd2],
+                )
+            else:
+                raise ValueError(f"Unknown node type: {node}")
+
+        if s.check() != sat:
+            raise ValueError("no solution")
+
+        m = s.model()
+        return (int_value(m, xs[solve_for]), int_value(m, ys[solve_for]))
+
+    return inner
 
 
 # --------------------------------------------------------------------------------
@@ -159,5 +185,6 @@ def p1(content: str) -> Point:
 pp_day("Day 7: Lava Flows")
 assert time_it(p1, "p1", "data/07_sample.txt") == (10185, 13797)
 assert time_it(p1, "p1", "data/07_input.txt") == (18360, 14915)
-# assert time_it(p2, "p2", "data/07_sample.txt") == (34, 55)
-# assert time_it(p2, "p2", "data/07_input.txt") == (34, 55)
+assert time_it(p2("SHOVEL"), "p2 - SHOVEL", "data/07_sample.txt") == (10185, 13797)
+assert time_it(p2("SHOVEL"), "p2 - SHOVEL", "data/07_input.txt") == (18360, 14915)
+assert time_it(p2("X"), "p2 - X", "data/07_input.txt") == (16807, 12500)
