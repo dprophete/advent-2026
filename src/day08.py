@@ -1,17 +1,9 @@
 #!/usr/bin/env python
 
 
-from dataclasses import dataclass
-
 from utils import pp_day, time_it
 
 type Range = tuple[int, int]
-
-
-@dataclass
-class Ret:
-    src_range: Range
-
 
 # --------------------------------------------------------------------------------
 # p1
@@ -54,7 +46,7 @@ def p2(content: str) -> str:
     final_end = start - 1 + length
 
     # return block which was the orignal of a given block
-    def identify_block(final: Range) -> Ret | None:
+    def find_src_range(final: Range) -> Range | None:
         (check_start, check_end) = final
         i = 0
         len_seed = len(seed)
@@ -69,30 +61,25 @@ def p2(content: str) -> str:
                 # we will reverse the block, so we need to compute the src range accordingly
                 check_len = check_end - check_start
                 rev_src_start = src_start + dst_end - check_end
-                return Ret(
-                    src_range=(rev_src_start, rev_src_start + check_len),
-                )
+                return (rev_src_start, rev_src_start + check_len)
 
             len_seed = dst_end
             i += 1
 
         return None
 
-    b_final = (final_start, final_end)
-    b = b_final
-    stack: list[Ret] = []
+    range = (final_start, final_end)
+    stack: list[Range] = []
     while True:
-        ret = identify_block(b)
-        if ret == None:
+        range = find_src_range(range)
+        if range == None:
             break
-
-        stack.append(ret)
-        b = ret.src_range
+        stack.append(range)
 
     first = stack.pop()
-    seed1 = compute_until(first.src_range[1], seed)
+    seed1 = compute_until(first[1], seed)
 
-    val = seed1[first.src_range[0] : first.src_range[1]]
+    val = seed1[first[0] : first[1]]
 
     if len(stack) % 2 == 0:
         val = val[::-1]
