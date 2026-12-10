@@ -1,8 +1,19 @@
 #!/usr/bin/env python
 
-from utils import pp_day, time_it, run_it
+from utils import pp_day, run_it, time_it
 
 border = "@"
+
+char_map = {
+    ".": "·",
+    "|": "│",
+    "-": "─",
+    "F": "╭",
+    "7": "╮",
+    "L": "╰",
+    "J": "╯",
+    "#": "#",
+}
 
 type Point = tuple[int, int]
 
@@ -19,8 +30,12 @@ def add_border(mat: Matrix) -> Matrix:
 
 
 def pp(mat: Matrix):
+    print()
     for line in mat:
-        print(line)
+        for c in line:
+            print(char_map[c], end="")
+        print()
+        # print(line)
     print()
 
 
@@ -147,9 +162,13 @@ def inspect_cell(mat: Matrix, pos: Point) -> str:
         return cell
 
     # TODO: should also take borders into account
-    if left == "|" and right == "|" and ccu and ccd:
+    # if left in "|" and right == "|" and ccu and ccd:
+    #     return "|"
+    # if up == "-" and down == "-" and ccl and ccr:
+    # return "-"
+    if not ccl and not ccr and ccu and ccd:
         return "|"
-    if up == "-" and down == "-" and ccl and ccr:
+    if not ccu and not ccd and ccl and ccr:
         return "-"
 
     # F 7
@@ -224,7 +243,6 @@ def inspect_cell(mat: Matrix, pos: Point) -> str:
 
 def compute_mat(content: str) -> Matrix:
     mat = parse_content(content)
-    pp(mat)
     size = len(mat)
 
     old_mat = mat[:]
@@ -247,8 +265,27 @@ def compute_mat(content: str) -> Matrix:
 
 def p1(content: str) -> int:
     mat = compute_mat(content)
-    # pp(mat)
-    return 10
+    pp(mat)
+    size = len(mat)
+    cost = 0
+    for y in range(size):
+        for x in range(size):
+            p = (x, y)
+            c = at(mat, p)
+            pos_factor = 1 + y + x * 1000
+            if c == "|":
+                cost += 2 * pos_factor
+            elif c == "-":
+                cost += 3 * pos_factor
+            elif c == "F":
+                cost += 5 * pos_factor
+            elif c == "7":
+                cost += 7 * pos_factor
+            elif c == "L":
+                cost += 11 * pos_factor
+            elif c == "J":
+                cost += 13 * pos_factor
+    return cost
 
 
 # --------------------------------------------------------------------------------
@@ -261,14 +298,14 @@ def p1(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 9: Peaceful Parlor")
-assert run_it(compute_mat, "data/09_sample01.txt") == run_it(
-    parse_content, "data/09_resp01.txt"
-)
-assert run_it(compute_mat, "data/09_sample03.txt") == run_it(
-    parse_content, "data/09_resp03.txt"
-)
-assert time_it(p1, "p1", "data/09_resp01.txt") == 10  # 290521
-# assert time_it(p1, "p1", "data/09_sample02.txt") == 50104
-# assert time_it(p1, "p1", "data/09_sample03.txt") == 10  # 1853455
-# assert time_it(p1, "p1", "data/09_input.txt") == 329
+# assert run_it(compute_mat, "data/09_sample01.txt") == run_it(
+#     parse_content, "data/09_resp01.txt"
+# )
+# assert run_it(compute_mat, "data/09_sample03.txt") == run_it(
+#     parse_content, "data/09_resp03.txt"
+# )
+assert time_it(p1, "p1", "data/09_resp01.txt") == 290521
+assert time_it(p1, "p1", "data/09_sample02.txt") == 50104
+assert time_it(p1, "p1", "data/09_sample03.txt") == 1853455
+assert time_it(p1, "p1", "data/09_input.txt") == 7917584989
 # assert time_it(p2, "p2", "data/09_input.txt") == 1622
