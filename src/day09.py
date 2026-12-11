@@ -389,30 +389,33 @@ def next_dir(dir: Dir, c: str) -> Dir:
     raise ValueError()
 
 
-def check_solution(mat: Matrix) -> bool:
-    size = len(mat)
+def has_no_loops(mat: Matrix) -> bool:
+    try:
+        size = len(mat)
 
-    pos: Point = (0, 0)  # char = F (for now)
-    dir: Dir = RIGHT
-    visited: set[Point] = set()
-    while pos not in visited:
-        visited.add(pos)
-        pos = add(pos, dir)
-        c = at(mat, pos)
-        dir = next_dir(dir, c)
+        pos: Point = (0, 0)  # char = F (for now)
+        dir: Dir = RIGHT
+        visited: set[Point] = set()
+        while pos not in visited:
+            visited.add(pos)
+            pos = add(pos, dir)
+            c = at(mat, pos)
+            dir = next_dir(dir, c)
 
-    nb_visited = len(visited)
+        nb_visited = len(visited)
 
-    # let's see how many cells are not empty
-    nb_cells = 0
-    for y in range(size):
-        for x in range(size):
-            p = (x, y)
-            c = at(mat, p)
-            if c != "." and c != "#":
-                nb_cells += 1
+        # let's see how many cells are not empty
+        nb_cells = 0
+        for y in range(size):
+            for x in range(size):
+                p = (x, y)
+                c = at(mat, p)
+                if c != "." and c != "#":
+                    nb_cells += 1
 
-    return nb_visited == nb_cells
+        return nb_visited == nb_cells
+    except ValueError:
+        return False
 
 
 def do_it(mat: Matrix) -> Matrix:
@@ -449,13 +452,10 @@ def do_it(mat: Matrix) -> Matrix:
             # print(f"[DDA] day09:: checking solution for mat")
             # pp(mat)
             # can we detect looping? if we have a solution, we can return it
-            try:
-                if check_solution(mat):
-                    print(f"[DDA] day09:: solution is valid {i}")
-                    break
-                else:
-                    print(f"[DDA] day09:: solution is invalid {i}")
-            except ValueError:
+            if has_no_loops(mat):
+                print(f"[DDA] day09:: solution is valid {i}")
+                break
+            else:
                 print(f"[DDA] day09:: solution is invalid {i}")
 
     return mat
@@ -482,6 +482,6 @@ pp_day("Day 9: Peaceful Parlor")
 # assert time_it(p1, "p1", "data/09_sample03.txt") == 1853455
 # assert time_it(p1, "p1", "data/09_input.txt") == 7917584989
 
-assert time_it(p2, "p2", "data/09_sample01.txt") == 662985
-assert time_it(p2, "p2", "data/09_sample03.txt") == 2663193
-# assert time_it(p2, "p2", "data/09_input.txt") == 1622
+# assert time_it(p2, "p2", "data/09_sample01.txt") == 662985
+# assert time_it(p2, "p2", "data/09_sample03.txt") == 2663193
+assert time_it(p2, "p2", "data/09_input.txt") == 8923199226
