@@ -229,17 +229,16 @@ def compute_mat(content: str) -> Matrix:
     mat = parse_content(content)
     size = len(mat)
 
-    old_mat = [row[:] for row in mat]
-    while True:
+    changed = True
+    while changed:
+        changed = False
         for y in range(size):
             for x in range(size):
                 p = (x, y)
-                set(mat, p, inspect_cell(mat, p))
-
-        if mat == old_mat:
-            break
-        # pp(mat)
-        old_mat = [row[:] for row in mat]
+                c = inspect_cell(mat, p)
+                if c != at(mat, p):
+                    changed = True
+                    set(mat, p, c)
 
     # print(
     #     "--------------------------------------------------------------------------------"
