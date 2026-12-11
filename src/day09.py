@@ -13,7 +13,7 @@ char_map = {
     "7": "╮",
     "L": "╰",
     "J": "╯",
-    "#": "#",
+    "#": "■",
 }
 
 type Point = tuple[int, int]
@@ -141,9 +141,9 @@ def inspect_cell(mat: Matrix, pos: Point) -> str:
     cd = connect_down(down)
     ccd = could_connect_down(down)
 
-    if cr and cl and not cu and not cd:
+    if cr and cl:
         return "-"
-    if cd and cu and not cr and not cl:
+    if cd and cu:
         return "|"
 
     # if we have more than 2 dots, we don't know what to do
@@ -247,9 +247,7 @@ def compute_mat(content: str) -> Matrix:
     return mat
 
 
-def p1(content: str) -> int:
-    mat = compute_mat(content)
-    pp(mat)
+def compute_cost(mat: Matrix) -> int:
     size = len(mat)
     cost = 0
     for y in range(size):
@@ -270,6 +268,11 @@ def p1(content: str) -> int:
             elif c == "J":
                 cost += 13 * pos_factor
     return cost
+
+
+def p1(content: str) -> int:
+    mat = compute_mat(content)
+    return compute_cost(mat)
 
 
 # --------------------------------------------------------------------------------
