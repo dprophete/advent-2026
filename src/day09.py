@@ -2,6 +2,7 @@
 
 from utils import pp_day, run_it, time_it
 
+
 border = "@"
 
 char_map = {
@@ -17,25 +18,13 @@ char_map = {
 
 type Point = tuple[int, int]
 
-type Matrix = list[str]
-
-
-def add_border(mat: Matrix) -> Matrix:
-    size = len(mat)
-    new_mat = [border * (size + 2)]
-    for line in mat:
-        new_mat.append(border + line + border)
-    new_mat.append(border * (size + 2))
-    return new_mat
+type Matrix = list[list[str]]
 
 
 def pp(mat: Matrix):
     print()
     for line in mat:
-        for c in line:
-            print(char_map[c], end="")
-        print()
-        # print(line)
+        print("".join([char_map[c] for c in line]))
     print()
 
 
@@ -51,7 +40,7 @@ def set(mat: Matrix, pos: Point, c: str):
     (x, y) = pos
     size = len(mat)
     if 0 <= x < size and 0 <= y < size:
-        mat[y] = mat[y][:x] + c + mat[y][x + 1 :]
+        mat[y][x] = c
 
 
 def around(pos: Point) -> list[Point]:
@@ -94,6 +83,11 @@ def get_neighboors(mat: Matrix, pos: Point) -> list[str]:
     return [at(mat, p) for p in neighboors(pos)]
 
 
+# --------------------------------------------------------------------------------
+# p1
+# --------------------------------------------------------------------------------
+
+
 def connect_right(c: str) -> bool:
     return c in ["J", "7", "-"]
 
@@ -126,13 +120,8 @@ def could_connect_up(c: str) -> bool:
     return c == "." or connect_up(c)
 
 
-# --------------------------------------------------------------------------------
-# p1
-# --------------------------------------------------------------------------------
-
-
-def parse_content(content: str) -> list[str]:
-    return [line for line in content.splitlines()]
+def parse_content(content: str) -> Matrix:
+    return [list(line) for line in content.splitlines()]
 
 
 def inspect_cell(mat: Matrix, pos: Point) -> str:
@@ -161,11 +150,6 @@ def inspect_cell(mat: Matrix, pos: Point) -> str:
     if len([c for c in [up, left, right, down] if c == "."]) > 2:
         return cell
 
-    # TODO: should also take borders into account
-    # if left in "|" and right == "|" and ccu and ccd:
-    #     return "|"
-    # if up == "-" and down == "-" and ccl and ccr:
-    # return "-"
     if not ccl and not ccr and ccu and ccd:
         return "|"
     if not ccu and not ccd and ccl and ccr:
@@ -245,7 +229,7 @@ def compute_mat(content: str) -> Matrix:
     mat = parse_content(content)
     size = len(mat)
 
-    old_mat = mat[:]
+    old_mat = [row[:] for row in mat]
     while True:
         for y in range(size):
             for x in range(size):
@@ -255,7 +239,7 @@ def compute_mat(content: str) -> Matrix:
         if mat == old_mat:
             break
         # pp(mat)
-        old_mat = mat[:]
+        old_mat = [row[:] for row in mat]
 
     # print(
     #     "--------------------------------------------------------------------------------"
@@ -304,7 +288,8 @@ pp_day("Day 9: Peaceful Parlor")
 # assert run_it(compute_mat, "data/09_sample03.txt") == run_it(
 #     parse_content, "data/09_resp03.txt"
 # )
-assert time_it(p1, "p1", "data/09_resp01.txt") == 290521
+# assert time_it(p1, "p1", "data/09_final01.txt") == 290521
+assert time_it(p1, "p1", "data/09_sample01.txt") == 290521
 assert time_it(p1, "p1", "data/09_sample02.txt") == 50104
 assert time_it(p1, "p1", "data/09_sample03.txt") == 1853455
 assert time_it(p1, "p1", "data/09_input.txt") == 7917584989
