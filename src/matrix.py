@@ -52,7 +52,7 @@ class Matrix:
     h: int
     mat: list[list[str]]
     char_map: dict[str, str]
-    border: str = "@"
+    border: str = "%"
 
     def pp(self):
         print()
@@ -74,8 +74,20 @@ class Matrix:
         if 0 <= x < self.w and 0 <= y < self.h:
             self.mat[y][x] = c
 
-    def get_around(self, pos: Point) -> list[str]:
+    def around(self, pos: Point) -> list[str]:
         return [self.at(p) for p in around(pos)]
 
-    def get_neighboors(self, pos: Point) -> list[str]:
+    def neighboors(self, pos: Point) -> list[str]:
         return [self.at(p) for p in neighboors(pos)]
+
+    def find_all(self, c: str) -> list[Point]:
+        return [
+            (x, y) for y in range(self.h) for x in range(self.w) if self.mat[y][x] == c
+        ]
+
+    def find_first(self, c: str) -> Point | None:
+        for x in range(self.w):
+            for y in range(self.h):
+                if self.mat[y][x] == c:
+                    return (x, y)
+        return None

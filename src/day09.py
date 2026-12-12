@@ -3,8 +3,6 @@
 from matrix import *
 from utils import pp_day, time_it
 
-border = "@"
-
 char_map: dict[str, str] = {
     ".": "·",
     "|": "│",
@@ -97,7 +95,7 @@ def guess_cell(mat: Matrix, pos: Point) -> str:
         return cell
 
     # see if we can connect 2 corner shapes
-    (up, left, right, down) = mat.get_neighboors(pos)
+    (up, left, right, down) = mat.neighboors(pos)
 
     cr = connect_right(right)
     ccr = could_connect_right(right)
@@ -231,7 +229,7 @@ def p1(content: str) -> int:
 
 def get_candidates(mat: Matrix, pos: Point) -> list[str]:
     # see if we can connect 2 corner shapes
-    (up, left, right, down) = mat.get_neighboors(pos)
+    (up, left, right, down) = mat.neighboors(pos)
 
     cr = connect_right(right)
     ccr = could_connect_right(right)
