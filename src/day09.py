@@ -299,18 +299,6 @@ def compute_cost(mat: Matrix) -> int:
             c = at(mat, p)
             pos_factor = 1 + y + x * 1000
             cost += cost_map[c] * pos_factor
-            # if c == "|":
-            #     cost += 2 * pos_factor
-            # elif c == "-":
-            #     cost += 3 * pos_factor
-            # elif c == "F":
-            #     cost += 5 * pos_factor
-            # elif c == "7":
-            #     cost += 7 * pos_factor
-            # elif c == "L":
-            #     cost += 11 * pos_factor
-            # elif c == "J":
-            #     cost += 13 * pos_factor
     return cost
 
 
@@ -421,29 +409,7 @@ def next_dir(dir: Dir, c: str) -> Dir:
     raise ValueError()
 
 
-def is_valid(mat: Matrix, max_loop_length: int) -> bool:
-    try:
-        # we follow a path until we reach a cell we already visited, or we reach an impasse
-        pos: Point = (0, 0)  # char = F (for now)
-        dir: Dir = RIGHT
-        visited: set[Point] = set()
-        while pos not in visited:
-            visited.add(pos)
-            pos = add(pos, dir)
-            c = at(mat, pos)
-            dir = next_dir(dir, c)
-
-        # we reached the end of the path, let's see if we visited all the cells
-        return max_loop_length == len(visited)
-
-    except ValueError:
-        # we reached an impasse
-        return False
-
-
 def find_loop_length(mat: Matrix) -> int:
-    # pp(mat)
-
     # this is tricky because the loop could technically start anywhere, so we need to find a starting point
     visited: set[Point] = set()
 
@@ -458,67 +424,37 @@ def find_loop_length(mat: Matrix) -> int:
                 continue
             visited.add(start)
 
-            # we have a start and dir, let's walk the path until we reach a cell we already visited, or we reach an impasse
-            # print(f"[DDA] day09:: --- starting at {pos} with dir {dir} ---")
-            # do_dbg = pos == (15, 1)
-            pos = start
-            dir: Dir = intial_dir_map[c_start]
-            path_lenght = 0
-            # visited2: set[Point] = set()
-            while True:
-                # if do_dbg:
-                # print(
-                # f"[DDA] day09:: len {path_lenght}: pos {pos} dir {dir} c {char_map[c]}"
-                # )
-                path_lenght += 1
-                pos = add(pos, dir)
-                if pos in visited:
-                    # print(f"[DDA] day09:: loop found with length {path_lenght}")
-                    return path_lenght
-                visited.add(pos)
-                c = at(mat, pos)
-                try:
-                    dir = next_dir(dir, c)
-                except ValueError:
-                    # we reached an impasse, we can stop this path
-                    break
-
-            # let's try to go the other way
-            pos = start
-            dir: Dir = other_dir_map[c_start]
-            path_lenght = 0
-            # visited2: set[Point] = set()
-            while True:
-                # if do_dbg:
-                # print(
-                # f"[DDA] day09:: len {path_lenght}: pos {pos} dir {dir} c {char_map[c]}"
-                # )
-                path_lenght += 1
-                pos = add(pos, dir)
-                if pos in visited:
-                    # print(f"[DDA] day09:: loop found with length {path_lenght}")
-                    return path_lenght
-                visited.add(pos)
-                c = at(mat, pos)
-                try:
-                    dir = next_dir(dir, c)
-                except ValueError:
-                    # we reached an impasse, we can stop this path
-                    break
+            # walk the path one way, then the other
+            path_length = follow_path(mat, start, intial_dir_map[c_start], visited)
+            if path_length > 0:
+                return path_length
+            path_length = follow_path(mat, start, other_dir_map[c_start], visited)
+            if path_length > 0:
+                return path_length
 
     return 0
 
 
+def follow_path(mat: Matrix, start: Point, dir: Dir, visited: set[Point]) -> int:
+    # walk the path until we reach a cell we already visited (returns the path length),
+    # or we reach an impasse (returns 0)
+    try:
+        pos = start
+        path_length = 0
+        while True:
+            path_length += 1
+            pos = add(pos, dir)
+            if pos in visited:
+                return path_length
+            visited.add(pos)
+            dir = next_dir(dir, at(mat, pos))
+    except ValueError:
+        return 0
+
+
 def find_max_loop_length(mat: Matrix) -> int:
-    # we just need to find all the cells that are not # or . and count them, this is the maximum length of the loop
-    count = 0
-    for y in range(mat_size):
-        for x in range(mat_size):
-            p = (x, y)
-            c = at(mat, p)
-            if c != "#":
-                count += 1
-    return count
+    # every cell that is not a '#' must be part of the loop
+    return len([c for row in mat for c in row if c != "#"])
 
 
 def do_it(mat: Matrix) -> Matrix:
@@ -530,7 +466,6 @@ def do_it(mat: Matrix) -> Matrix:
     i = 0
     while len(queue) > 0:
         i += 1
-        # print(f"[DDA] day09::len(queue) {len(queue)}")
         mat = queue.pop()
         mat_sig = "".join(["".join(row) for row in mat])
         if mat_sig in visited:
@@ -539,47 +474,29 @@ def do_it(mat: Matrix) -> Matrix:
         mat = optimize(mat)
 
         loop_length = find_loop_length(mat)
-        # print(f"[DDA] {i} -> loop_length {loop_length}")
         if loop_length == max_loop_length:
-            # print(f"[DDA] solution is valid {i}")
+            # we found a solution
             return mat
         if loop_length > 0:
+            # there is a loop, but it is not the max length, we are in a dead end
             continue
 
-        def add_candidates(mat: Matrix) -> bool:
+        def add_candidates(mat: Matrix):
             for y in range(mat_size):
                 for x in range(mat_size):
                     p = (x, y)
                     c = at(mat, p)
                     if c != ".":
                         continue
-                    candidates = get_candidates(mat, p)
-                    if not candidates:
-                        # we found a '.' with no candidates, we are in a dead end
-                        return True
 
-                    for c in candidates:
+                    for c in get_candidates(mat, p):
                         new_mat = clone(mat)
                         set_at(new_mat, p, c)
                         queue.append(new_mat)
 
-                    return True
-            return False
+                    return
 
-        should_continue = add_candidates(mat)
-
-        if should_continue:
-            continue
-
-        # if no candidates were added we basically have a potencial solution
-        # pp(mat)
-        # can we detect looping? if we have a solution, we can return it
-        # if is_valid(mat, max_loop_length):
-        # if find_loop_length(mat) == max_loop_length:
-        #     print(f"[DDA] day09:: solution is valid {i}")
-        #     return mat
-        # else:
-        # print(f"[DDA] day09:: solution is invalid {i}")
+        add_candidates(mat)
 
     raise ValueError(f"[DDA] day09:: we couldn't find a solution after {i} tries")
 
