@@ -481,24 +481,24 @@ def do_it(mat: Matrix) -> Matrix:
             # there is a loop, but it is not the max length, we are in a dead end
             continue
 
-        def add_candidates(mat: Matrix):
-            for y in range(mat_size):
-                for x in range(mat_size):
-                    p = (x, y)
-                    c = at(mat, p)
-                    if c != ".":
-                        continue
-
-                    for c in get_candidates(mat, p):
-                        new_mat = clone(mat)
-                        set_at(new_mat, p, c)
-                        queue.append(new_mat)
-
-                    return
-
-        add_candidates(mat)
+        # branch on the first unknown cell: one new matrix per candidate
+        p = find_first_dot(mat)
+        if p is None:
+            continue
+        for c in get_candidates(mat, p):
+            new_mat = clone(mat)
+            set_at(new_mat, p, c)
+            queue.append(new_mat)
 
     raise ValueError(f"[DDA] day09:: we couldn't find a solution after {i} tries")
+
+
+def find_first_dot(mat: Matrix) -> Point | None:
+    for y in range(mat_size):
+        for x in range(mat_size):
+            if mat[y][x] == ".":
+                return (x, y)
+    return None
 
 
 def p2(content: str) -> int:
