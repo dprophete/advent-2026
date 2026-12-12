@@ -459,7 +459,6 @@ def find_max_loop_length(mat: Matrix) -> int:
 
 def do_it(mat: Matrix) -> Matrix:
     max_loop_length: int = find_max_loop_length(mat)
-    # print(f"[DDA] day09::max_loop_length {max_loop_length}")
 
     queue = [mat]
     visited: set[str] = set()
