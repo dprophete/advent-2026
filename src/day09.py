@@ -416,7 +416,7 @@ def find_loop_length(mat: Matrix) -> int:
     for y in range(mat_size):
         for x in range(mat_size):
             # we are string to find a starting point
-            start: Point = (x, y)
+            start = (x, y)
             if start in visited:
                 continue
             c_start = at(mat, start)
@@ -426,18 +426,17 @@ def find_loop_length(mat: Matrix) -> int:
 
             # walk the path one way, then the other
             path_length = follow_path(mat, start, intial_dir_map[c_start], visited)
-            if path_length > 0:
+            if path_length != None:
                 return path_length
             path_length = follow_path(mat, start, other_dir_map[c_start], visited)
-            if path_length > 0:
+            if path_length != None:
                 return path_length
 
     return 0
 
 
-def follow_path(mat: Matrix, start: Point, dir: Dir, visited: set[Point]) -> int:
+def follow_path(mat: Matrix, start: Point, dir: Dir, visited: set[Point]) -> int | None:
     # walk the path until we reach a cell we already visited (returns the path length),
-    # or we reach an impasse (returns 0)
     try:
         pos = start
         path_length = 0
@@ -449,12 +448,20 @@ def follow_path(mat: Matrix, start: Point, dir: Dir, visited: set[Point]) -> int
             visited.add(pos)
             dir = next_dir(dir, at(mat, pos))
     except ValueError:
-        return 0
+        return None
 
 
 def find_max_loop_length(mat: Matrix) -> int:
     # every cell that is not a '#' must be part of the loop
     return len([c for row in mat for c in row if c != "#"])
+
+
+def find_first_dot(mat: Matrix) -> Point | None:
+    for y in range(mat_size):
+        for x in range(mat_size):
+            if mat[y][x] == ".":
+                return (x, y)
+    return None
 
 
 def do_it(mat: Matrix) -> Matrix:
@@ -474,22 +481,13 @@ def do_it(mat: Matrix) -> Matrix:
             continue
 
         p = find_first_dot(mat)
-        if p is None:
-            continue
-        for c in get_candidates(mat, p):
-            new_mat = clone(mat)
-            set_at(new_mat, p, c)
-            queue.append(new_mat)
+        if p != None:
+            for c in get_candidates(mat, p):
+                new_mat = clone(mat)
+                set_at(new_mat, p, c)
+                queue.append(new_mat)
 
     raise ValueError("we couldn't find a solution")
-
-
-def find_first_dot(mat: Matrix) -> Point | None:
-    for y in range(mat_size):
-        for x in range(mat_size):
-            if mat[y][x] == ".":
-                return (x, y)
-    return None
 
 
 def p2(content: str) -> int:
