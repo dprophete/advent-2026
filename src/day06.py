@@ -3,9 +3,9 @@
 from collections import defaultdict
 from math import sqrt
 
+from matrix import Point
 from utils import pp_day, time_it
 
-Point = tuple[int, int]
 PosMap = dict[int, Point]
 
 # --------------------------------------------------------------------------------

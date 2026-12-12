@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 
+from matrix import *
 from utils import pp_day, time_it
 
 border = "@"
@@ -16,18 +17,8 @@ char_map: dict[str, str] = {
     "X": "X",
 }
 
-type Point = tuple[int, int]
-type Dir = tuple[int, int]
 
-type Matrix = list[list[str]]
-
-UP = (0, -1)
-DOWN = (0, 1)
-LEFT = (-1, 0)
-RIGHT = (1, 0)
-
-
-intial_dir_map: dict[str, Dir] = {
+intial_dir_map: dict[str, Point] = {
     "F": RIGHT,
     "7": LEFT,
     "L": RIGHT,
@@ -36,7 +27,7 @@ intial_dir_map: dict[str, Dir] = {
     "-": RIGHT,
 }
 
-other_dir_map: dict[str, Dir] = {
+other_dir_map: dict[str, Point] = {
     "F": DOWN,
     "7": DOWN,
     "L": UP,
@@ -55,80 +46,6 @@ cost_map: dict[str, int] = {
     "#": 0,
     ".": 0,
 }
-
-mat_size = 0
-
-# --------------------------------------------------------------------------------
-# generic matrix/point/dir functions
-# --------------------------------------------------------------------------------
-
-
-def pp(mat: Matrix):
-    print()
-    for line in mat:
-        print("".join([char_map[c] for c in line]))
-    print()
-
-
-def clone(mat: Matrix) -> Matrix:
-    return [row[:] for row in mat]
-
-
-def at(mat: Matrix, pos: Point) -> str:
-    (x, y) = pos
-    if 0 <= x < mat_size and 0 <= y < mat_size:
-        return mat[y][x]
-    return border
-
-
-def set_at(mat: Matrix, pos: Point, c: str):
-    (x, y) = pos
-    if 0 <= x < mat_size and 0 <= y < mat_size:
-        mat[y][x] = c
-
-
-def around(pos: Point) -> list[Point]:
-    (x, y) = pos
-
-    # 123
-    # 4 6
-    # 678
-    return [
-        (x - 1, y - 1),
-        (x + 0, y - 1),
-        (x + 1, y - 1),
-        (x - 1, y + 0),
-        (x + 1, y + 0),
-        (x - 1, y + 1),
-        (x + 0, y + 1),
-        (x + 1, y + 1),
-    ]
-
-
-def get_around(mat: Matrix, pos: Point) -> list[str]:
-    return [at(mat, p) for p in around(pos)]
-
-
-def neighboors(pos: Point) -> list[Point]:
-    (x, y) = pos
-
-    #  1
-    # 2 3
-    #  4
-    return [
-        (x + 0, y - 1),
-        (x - 1, y + 0),
-        (x + 1, y + 0),
-        (x + 0, y + 1),
-    ]
-
-
-def get_neighboors(mat: Matrix, pos: Point) -> list[str]:
-    return [at(mat, p) for p in neighboors(pos)]
-
-
-def add(p1: Point, p2: Point) -> Point:
-    return (p1[0] + p2[0], p1[1] + p2[1])
 
 
 # --------------------------------------------------------------------------------
@@ -170,18 +87,17 @@ def could_connect_up(c: str) -> bool:
 
 def parse_content(content: str) -> Matrix:
     mat = [list(line) for line in content.splitlines()]
-    global mat_size
-    mat_size = len(mat)
-    return mat
+    size = len(mat)
+    return Matrix(size, size, mat, char_map)
 
 
 def guess_cell(mat: Matrix, pos: Point) -> str:
-    cell = at(mat, pos)
+    cell = mat.at(pos)
     if cell != ".":
         return cell
 
     # see if we can connect 2 corner shapes
-    (up, left, right, down) = get_neighboors(mat, pos)
+    (up, left, right, down) = mat.get_neighboors(pos)
 
     cr = connect_right(right)
     ccr = could_connect_right(right)
@@ -280,23 +196,23 @@ def optimize(mat: Matrix) -> Matrix:
     changed = True
     while changed:
         changed = False
-        for y in range(mat_size):
-            for x in range(mat_size):
+        for x in range(mat.w):
+            for y in range(mat.h):
                 p = (x, y)
                 c = guess_cell(mat, p)
-                if c != at(mat, p):
+                if c != mat.at(p):
                     changed = True
-                    set_at(mat, p, c)
+                    mat.set(p, c)
 
     return mat
 
 
 def compute_cost(mat: Matrix) -> int:
     cost = 0
-    for y in range(mat_size):
-        for x in range(mat_size):
+    for x in range(mat.w):
+        for y in range(mat.h):
             p = (x, y)
-            c = at(mat, p)
+            c = mat.at(p)
             pos_factor = 1 + y + x * 1000
             cost += cost_map[c] * pos_factor
     return cost
@@ -315,7 +231,7 @@ def p1(content: str) -> int:
 
 def get_candidates(mat: Matrix, pos: Point) -> list[str]:
     # see if we can connect 2 corner shapes
-    (up, left, right, down) = get_neighboors(mat, pos)
+    (up, left, right, down) = mat.get_neighboors(pos)
 
     cr = connect_right(right)
     ccr = could_connect_right(right)
@@ -373,7 +289,7 @@ def get_candidates(mat: Matrix, pos: Point) -> list[str]:
     return [c for c, v in c_map.items() if v]
 
 
-def next_dir(dir: Dir, c: str) -> Dir:
+def next_dir(dir: Point, c: str) -> Point:
     if dir == RIGHT:
         if c == "7":
             return DOWN
@@ -413,13 +329,13 @@ def find_loop_length(mat: Matrix) -> int:
     # this is tricky because the loop could technically start anywhere, so we need to find a starting point
     visited: set[Point] = set()
 
-    for y in range(mat_size):
-        for x in range(mat_size):
+    for x in range(mat.w):
+        for y in range(mat.h):
             # we are string to find a starting point
             start = (x, y)
             if start in visited:
                 continue
-            c_start = at(mat, start)
+            c_start = mat.at(start)
             if c_start == "." or c_start == "#":
                 continue
             visited.add(start)
@@ -435,7 +351,9 @@ def find_loop_length(mat: Matrix) -> int:
     return 0
 
 
-def follow_path(mat: Matrix, start: Point, dir: Dir, visited: set[Point]) -> int | None:
+def follow_path(
+    mat: Matrix, start: Point, dir: Point, visited: set[Point]
+) -> int | None:
     # walk the path until we reach a cell we already visited (returns the path length),
     try:
         pos = start
@@ -446,20 +364,20 @@ def follow_path(mat: Matrix, start: Point, dir: Dir, visited: set[Point]) -> int
             if pos in visited:
                 return path_length
             visited.add(pos)
-            dir = next_dir(dir, at(mat, pos))
+            dir = next_dir(dir, mat.at(pos))
     except ValueError:
         return None
 
 
 def find_max_loop_length(mat: Matrix) -> int:
     # every cell that is not a '#' must be part of the loop
-    return len([c for row in mat for c in row if c != "#"])
+    return len([c for row in mat.mat for c in row if c != "#"])
 
 
 def find_first_dot(mat: Matrix) -> Point | None:
-    for y in range(mat_size):
-        for x in range(mat_size):
-            if mat[y][x] == ".":
+    for x in range(mat.w):
+        for y in range(mat.h):
+            if mat.at((x, y)) == ".":
                 return (x, y)
     return None
 
@@ -483,8 +401,8 @@ def do_it(mat: Matrix) -> Matrix:
         p = find_first_dot(mat)
         if p != None:
             for c in get_candidates(mat, p):
-                new_mat = clone(mat)
-                set_at(new_mat, p, c)
+                new_mat = mat.clone()
+                new_mat.set(p, c)
                 queue.append(new_mat)
 
     raise ValueError("we couldn't find a solution")
@@ -495,7 +413,7 @@ def p2(content: str) -> int:
     mat = optimize(mat)
 
     mat = do_it(mat)
-    pp(mat)
+    mat.pp()
 
     return compute_cost(mat)
 

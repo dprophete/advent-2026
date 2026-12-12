@@ -4,23 +4,20 @@ from dataclasses import dataclass
 
 from z3 import ArithRef, ModelRef, RatNumRef, Real, Solver, sat
 
+from matrix import *
 from utils import pp_day, time_it
-
-Point = tuple[int, int]
 
 
 @dataclass
 class NodeAt:
     var: str
-    x: int
-    y: int
+    at: Point
 
 
 @dataclass
 class NodeFrom:
     var: str
-    dx: int
-    dy: int
+    tx: Point
     src: str
 
 
@@ -47,7 +44,7 @@ def parse_node(line: str) -> Node:
         x = int(x)
         y = int(y)
         var = words[0]
-        return NodeAt(var, x, y)
+        return NodeAt(var, (x, y))
 
     # B is +17,-161 from A
     elif words[3] == "from":
@@ -56,7 +53,7 @@ def parse_node(line: str) -> Node:
         dy = int(dy)
         var = words[0]
         src = words[4]
-        return NodeFrom(var, dx, dy, src)
+        return NodeFrom(var, (dx, dy), src)
 
     # D is between E and B
     elif words[2] == "between":
@@ -83,11 +80,10 @@ def p1(content: str) -> Point:
 
         for node in nodes:
             if isinstance(node, NodeAt):
-                resolved[node.var] = (node.x, node.y)
+                resolved[node.var] = node.at
 
             elif isinstance(node, NodeFrom) and node.src in resolved:
-                (x_src, y_src) = resolved[node.src]
-                resolved[node.var] = (x_src + node.dx, y_src + node.dy)
+                resolved[node.var] = add(resolved[node.src], node.tx)
 
             elif (
                 isinstance(node, NodeBetween)
@@ -154,11 +150,11 @@ def p2(solve_for: str):
         s = Solver()
         for node in nodes:
             if isinstance(node, NodeAt):
-                s.add(xs[node.var] == node.x, ys[node.var] == node.y)
+                s.add(xs[node.var] == node.at[0], ys[node.var] == node.at[1])
             elif isinstance(node, NodeFrom):
                 s.add(
-                    xs[node.var] == xs[node.src] + node.dx,
-                    ys[node.var] == ys[node.src] + node.dy,
+                    xs[node.var] == xs[node.src] + node.tx[0],
+                    ys[node.var] == ys[node.src] + node.tx[1],
                 )
             elif isinstance(node, NodeBetween):
                 # exact midpoint, written without division
