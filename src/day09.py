@@ -461,15 +461,8 @@ def do_it(mat: Matrix) -> Matrix:
     max_loop_length: int = find_max_loop_length(mat)
 
     queue = [mat]
-    visited: set[str] = set()
-    i = 0
     while len(queue) > 0:
-        i += 1
         mat = queue.pop()
-        mat_sig = "".join(["".join(row) for row in mat])
-        if mat_sig in visited:
-            continue
-        visited.add(mat_sig)
         mat = optimize(mat)
 
         loop_length = find_loop_length(mat)
@@ -480,7 +473,6 @@ def do_it(mat: Matrix) -> Matrix:
             # there is a loop, but it is not the max length, we are in a dead end
             continue
 
-        # branch on the first unknown cell: one new matrix per candidate
         p = find_first_dot(mat)
         if p is None:
             continue
@@ -489,7 +481,7 @@ def do_it(mat: Matrix) -> Matrix:
             set_at(new_mat, p, c)
             queue.append(new_mat)
 
-    raise ValueError(f"[DDA] day09:: we couldn't find a solution after {i} tries")
+    raise ValueError("we couldn't find a solution")
 
 
 def find_first_dot(mat: Matrix) -> Point | None:
