@@ -73,8 +73,10 @@ def p1(content: str) -> int:
 
 def find_multi_path(region: Matrix, starts: list[Point]) -> int:
     # BFS to find the shortest path from start to any of the targets
-    queue: deque[tuple[list[Point], str, int]] = deque([(starts, "", 0)])
-    visited: set[tuple[Point, ...]] = set()  # we cna't use a list in a set
+    queue: deque[tuple[list[Point], str, int]] = deque(
+        [(starts, "", 0)]
+    )  # all robots positions, path, distance
+    visited: set[tuple[Point, ...]] = set()  # we can't use a list in a set
     count = 0
     while queue:
         count += 1
