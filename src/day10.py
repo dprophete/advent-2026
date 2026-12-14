@@ -81,12 +81,12 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
     while queue:
         count += 1
         (pts, dirs, dist) = queue.popleft()
-        # if count % 100000 == 0:
-        #     print(f"[DDA] day10:: BFS count={count} queue={len(queue)} dist={dist}")
-        pts2 = tuple(pts)
-        if pts2 in visited:
-            continue
-        visited.add(pts2)
+        if count % 100000 == 0:
+            print(f"[DDA] day10:: BFS count={count} queue={len(queue)} dist={dist}")
+        # pts2 = tuple(pts)
+        # if pts2 in visited:
+        #     continue
+        # visited.add(pts2)
 
         for dir in [UP, RIGHT, DOWN, LEFT]:
             next_pts: list[Point] = []
@@ -106,15 +106,17 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
                     next_pts.append(pt)
 
             if moved_one:
-                next_dirs = dirs + pp_dir_map[dir]
                 if next_pts == []:
                     # everybody has arrived -> we are done
                     print(
-                        f"[DDA] day10:: found path from {starts} -> {next_dirs} ({dist + 1})"
+                        f"[DDA] day10:: found path from {starts} -> {dirs + pp_dir_map[dir]} ({dist + 1})"
                     )
                     return dist + 1
 
-                queue.append((next_pts, next_dirs, dist + 1))
+                next_pts2 = tuple(next_pts)
+                if next_pts2 not in visited:
+                    visited.add(next_pts2)
+                    queue.append((next_pts, dirs + pp_dir_map[dir], dist + 1))
 
     print(f"[DDA] day10:: cant find path from {starts}")
     return -1
@@ -139,4 +141,4 @@ pp_day("Day 10: Icy Expanse")
 assert time_it(p1, "p1", "data/10_sample.txt") == 48384
 assert time_it(p1, "p1", "data/10_input.txt") == 38849740800
 assert time_it(p2, "p2", "data/10_sample.txt") == 11088
-# assert time_it(p2, "p2", "data/10_input.txt") == 38849740800
+assert time_it(p2, "p2", "data/10_input.txt") == 38849740800
