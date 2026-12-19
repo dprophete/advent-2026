@@ -6,6 +6,13 @@ from typing import TypeVar
 
 T = TypeVar("T")
 
+start = time.perf_counter()
+
+
+def pp(txt: str) -> None:
+    dur = time.perf_counter() - start
+    print(f"[{fmt_duration(dur)}] {txt}")
+
 
 def pp_day(txt: str) -> None:
     print(f"\n#### {txt}")
@@ -22,8 +29,8 @@ def run_it(fn_to_run: Callable[[str], T], file: str) -> T:
 
 
 def time_it(fn_to_run: Callable[[str], T], p: str, file: str) -> T:
+    global start
     start = time.perf_counter()
     res = run_it(fn_to_run, file)
-    dur = time.perf_counter() - start
-    print(f"[{fmt_duration(dur)}] {p} : {file} -> {res}")
+    pp(f"{p} : {file} -> {res}")
     return res

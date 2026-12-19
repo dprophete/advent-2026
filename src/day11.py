@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from utils import pp_day, time_it
+from utils import pp, pp_day, time_it
 
 
 @dataclass
@@ -29,6 +29,14 @@ class Inst:
         if self.isPlus:
             return acc + self.nb
         else:
+            return self.nb - acc
+
+    def revrun(self, acc: int) -> int:
+        if self.isPlus:
+            # new = old + nb -> old = new - nb
+            return acc - self.nb
+        else:
+            # new = nb - old -> old = nb - new
             return self.nb - acc
 
 
@@ -69,6 +77,32 @@ def p1(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 
+def p2(content: str) -> int:
+    prg = parse_content(content)
+    prg.reverse()
+    accs: set[int] = {2026}
+    new_accs: set[int] = set()
+    for i, inst in enumerate(prg):
+        if inst.cond:
+            new_accs = set()
+            for acc in accs:
+                # reverse the cond
+                if not inst.cond.run(acc):
+                    new_accs.add(acc)
+
+                maybe_acc = inst.revrun(acc)
+                if inst.cond.run(maybe_acc):
+                    new_accs.add(maybe_acc)
+        else:
+            new_accs = {inst.revrun(acc) for acc in accs}
+        accs = new_accs
+        pp(f"[DDA] inst {i} -> day11::new_accs {len(new_accs)}")
+
+    print(f"[DDA] day11::accs {len(accs)}")
+
+    return len(accs)
+
+
 # --------------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------------
@@ -76,3 +110,5 @@ def p1(content: str) -> int:
 pp_day("Day 11: Sprawling Warehouse")
 assert time_it(p1, "p1", "data/11_sample.txt") == 3545
 assert time_it(p1, "p1", "data/11_input.txt") == 35083925
+assert time_it(p2, "p2", "data/11_sample.txt") == 40
+assert time_it(p2, "p2", "data/11_input.txt") == 35083925
