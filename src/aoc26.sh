@@ -9,3 +9,5 @@
 ./src/day07.py
 ./src/day08.py
 ./src/day09.py
+./src/day10.py
+./src/day11.py
