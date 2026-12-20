@@ -103,30 +103,10 @@ def p1(content: str) -> int:
 
 
 def keep_for_not_cond(accs: list[Interval], cond: Cond) -> list[Interval]:
-    res: list[Interval] = []
-
-    for acc in accs:
-        start = acc.start
-        end = acc.end
-        nb = cond.nb
-        if cond.isGreater:
-            # the cond to test is acc <= nb
-            if start > nb:
-                continue
-            if end <= nb:
-                res.append(acc)
-            else:
-                res.append(Interval(start, nb))
-        else:
-            # the cond to test is acc >= nb
-            if start >= nb:
-                res.append(acc)
-            elif end < nb:
-                continue
-            else:
-                res.append(Interval(nb, end))
-
-    return res
+    if cond.isGreater:
+        return keep_for_cond(accs, Cond(cond.nb + 1, False))
+    else:
+        return keep_for_cond(accs, Cond(cond.nb - 1, True))
 
 
 def keep_for_cond(accs: list[Interval], cond: Cond) -> list[Interval]:
