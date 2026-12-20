@@ -2,7 +2,24 @@
 
 from dataclasses import dataclass
 
-from utils import pp, pp_day, time_it
+from utils import pp_day, time_it
+
+
+@dataclass
+class Interval:
+    # interval is [start, end] (it contains both start and end)
+    start: int
+    end: int
+
+    def size(self) -> int:
+        return self.end - self.start + 1
+
+    # [start, end] -> [-end, -start]
+    def reverse(self) -> "Interval":
+        return Interval(-self.end, -self.start)
+
+    def pp(self) -> str:
+        return f"[{self.start:,}..{self.end:,}]"
 
 
 @dataclass
@@ -31,13 +48,21 @@ class Inst:
         else:
             return self.nb - acc
 
-    def revrun(self, acc: int) -> int:
+    def revrun_interval(self, acc: Interval) -> Interval:
+        nb = self.nb
         if self.isPlus:
             # new = old + nb -> old = new - nb
-            return acc - self.nb
+            return Interval(acc.start - nb, acc.end - nb)
+
         else:
             # new = nb - old -> old = nb - new
-            return self.nb - acc
+            return Interval(nb - acc.end, nb - acc.start)
+
+    def revrun_intervals(self, accs: list[Interval]) -> list[Interval]:
+        res = [self.revrun_interval(acc) for acc in accs]
+        if not self.isPlus:
+            res.reverse()
+        return res
 
 
 # --------------------------------------------------------------------------------
@@ -77,30 +102,94 @@ def p1(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 
+def keep_for_not_cond(accs: list[Interval], cond: Cond) -> list[Interval]:
+    res: list[Interval] = []
+
+    for acc in accs:
+        start = acc.start
+        end = acc.end
+        nb = cond.nb
+        if cond.isGreater:
+            # the cond to test is acc <= nb
+            if start > nb:
+                continue
+            if end <= nb:
+                res.append(acc)
+            else:
+                res.append(Interval(start, nb))
+        else:
+            # the cond to test is acc >= nb
+            if start >= nb:
+                res.append(acc)
+            elif end < nb:
+                continue
+            else:
+                res.append(Interval(nb, end))
+
+    return res
+
+
+def keep_for_cond(accs: list[Interval], cond: Cond) -> list[Interval]:
+    res: list[Interval] = []
+
+    for acc in accs:
+        start = acc.start
+        end = acc.end
+        nb = cond.nb
+        if cond.isGreater:
+            # the cond to test is acc > nb
+            if start > nb:
+                res.append(acc)
+            elif end <= nb:
+                continue
+            else:
+                res.append(Interval(nb + 1, end))
+        else:
+            # the cond to test is acc < nb
+            if start >= nb:
+                continue
+            elif end < nb:
+                res.append(acc)
+            else:
+                res.append(Interval(start, nb - 1))
+
+    return res
+
+
+def merge_intervals(accs: list[Interval]) -> list[Interval]:
+    accs = sorted(accs, key=lambda acc: acc.start)
+    res: list[Interval] = []
+    for acc in accs:
+        if len(res) == 0:
+            res.append(acc)
+        else:
+            last = res[-1]
+            if last.end + 1 >= acc.start:
+                # we can merge them
+                res[-1] = Interval(last.start, max(last.end, acc.end))
+            else:
+                res.append(acc)
+    return res
+
+
 def p2(content: str) -> int:
     prg = parse_content(content)
     prg.reverse()
-    accs: set[int] = {2026}
-    new_accs: set[int] = set()
-    for i, inst in enumerate(prg):
+    accs: list[Interval] = [Interval(2026, 2026)]
+    new_accs: list[Interval] = []
+    for inst in prg:
+        rev_accs = inst.revrun_intervals(accs)
+
         if inst.cond:
-            new_accs = set()
-            for acc in accs:
-                # reverse the cond
-                if not inst.cond.run(acc):
-                    new_accs.add(acc)
-
-                maybe_acc = inst.revrun(acc)
-                if inst.cond.run(maybe_acc):
-                    new_accs.add(maybe_acc)
+            new_accs = keep_for_not_cond(accs, inst.cond)
+            new_accs2 = keep_for_cond(rev_accs, inst.cond)
+            new_accs = new_accs + new_accs2
         else:
-            new_accs = {inst.revrun(acc) for acc in accs}
-        accs = new_accs
-        pp(f"[DDA] inst {i} -> day11::new_accs {len(new_accs)}")
+            new_accs = rev_accs
 
-    print(f"[DDA] day11::accs {len(accs)}")
+        accs = merge_intervals(new_accs)
 
-    return len(accs)
+    return sum([acc.size() for acc in accs])
 
 
 # --------------------------------------------------------------------------------
@@ -111,4 +200,4 @@ pp_day("Day 11: Sprawling Warehouse")
 assert time_it(p1, "p1", "data/11_sample.txt") == 3545
 assert time_it(p1, "p1", "data/11_input.txt") == 35083925
 assert time_it(p2, "p2", "data/11_sample.txt") == 40
-assert time_it(p2, "p2", "data/11_input.txt") == 35083925
+assert time_it(p2, "p2", "data/11_input.txt") == 133742684096692
