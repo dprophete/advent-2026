@@ -195,7 +195,7 @@ def p2(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 10: Icy Expanse")
-# assert time_it(p1, "p1", "data/10_sample.txt") == 48384
-# assert time_it(p1, "p1", "data/10_input.txt") == 38849740800
+assert time_it(p1, "p1", "data/10_sample.txt") == 48384
+assert time_it(p1, "p1", "data/10_input.txt") == 38849740800
 assert time_it(p2, "p2", "data/10_sample.txt") == 21 * 16 * 34
 assert time_it(p2, "p2", "data/10_input.txt") == 38849740800
