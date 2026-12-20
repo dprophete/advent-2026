@@ -1,10 +1,9 @@
 #!/usr/bin/env python
 
-from math import prod
+from collections import deque
 
 from matrix import *
 from utils import pp, pp_day, time_it
-from collections import deque
 
 # --------------------------------------------------------------------------------
 # p1
