@@ -49,10 +49,11 @@ def p1(content: str) -> int:
     main = rooms["T"]
     w = main.recursive.w
     h = main.recursive.h
-    max_power: int = 2
+    max_power: int = 3
     w_big = w**max_power
     h_big = h**max_power
     cache: dict[Point, str] = {}
+    pp(f"[DDA] day12:: w_big={w_big:,}, h_big={h_big:,}, max_power={max_power}")
 
     def get_at(p: Point) -> str:
         if p in cache:
