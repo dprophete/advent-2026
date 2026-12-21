@@ -49,25 +49,36 @@ def p1(content: str) -> int:
     main = rooms["T"]
     w = main.recursive.w
     h = main.recursive.h
-    w_big = w**2
-    h_big = h**2
+    max_power: int = 2
+    w_big = w**max_power
+    h_big = h**max_power
+    cache: dict[Point, str] = {}
 
     def get_at(p: Point) -> str:
+        if p in cache:
+            return cache[p]
+
         (x, y) = p
         if x < 0 or x >= w_big or y < 0 or y >= h_big:
             return main.recursive.border
-        x0, x1 = divmod(x, w)
-        y0, y1 = divmod(y, h)
 
-        p0 = main.recursive.at((x0, y0))
-        m0 = rooms[p0].mundane
-        return m0.at((x1, y1))
+        power = max_power - 1
+        current: Room = main
+        while power > 0:
+            x0, x = divmod(x, w**power)
+            y0, y = divmod(y, h**power)
+            p0 = current.recursive.at((x0, y0))
+            current = rooms[p0]
 
-    # expand
-    # let's find exit
+            power -= 1
+
+        m0 = current.mundane
+        c = m0.at((x, y))
+        cache[p] = c
+        return c
 
     def find_dist_to_exit(start: Point) -> int | None:
-        pp(f"[DDA] day12:: entrance found at (0, {y})")
+        # pp(f"[DDA] day12:: entrance found at (0, {y})")
         # try to find shorted path from right side
         visited: set[Point] = set()
         start = (0, y)
@@ -87,14 +98,20 @@ def p1(content: str) -> int:
         return None
 
     min_dist = w_big * h_big + 1
-    for y in range(h_big):
+    y = h // 2
+    i = 0
+    while y < h_big:
+        if i % 10000 == 0:
+            pp(f"[DDA] day12:: checking entrance at (0, {y})")
         p = (0, y)
-        c = get_at(p)
-        if c == ".":
-            dist_to_exit = find_dist_to_exit(p)
-            if dist_to_exit:
-                min_dist = min(min_dist, dist_to_exit)
+        dist_to_exit = find_dist_to_exit(p)
+        if dist_to_exit:
+            min_dist = min(min_dist, dist_to_exit)
+        i += 1
+        y += h
 
+    # for y in range(min(28, h_big)):
+    # print("".join([get_at((x, y)) for x in range(min(70, w_big))]))
     return min_dist
 
 
