@@ -63,13 +63,16 @@ def p1(content: str) -> int:
             return main.recursive.border
 
         power = max_power - 1
+        w_power, h_power = w**power, h**power
         current: Room = main
         while power > 0:
-            x0, x = divmod(x, w**power)
-            y0, y = divmod(y, h**power)
+            x0, x = divmod(x, w_power)
+            y0, y = divmod(y, h_power)
             p0 = current.recursive.at((x0, y0))
             current = rooms[p0]
 
+            w_power //= w
+            h_power //= h
             power -= 1
 
         m0 = current.mundane
@@ -81,7 +84,6 @@ def p1(content: str) -> int:
         # pp(f"[DDA] day12:: entrance found at (0, {y})")
         # try to find shorted path from right side
         visited: set[Point] = set()
-        start = (0, y)
         q: deque[tuple[Point, int]] = deque()
         q.append((start, 0))
         while q:
@@ -91,7 +93,7 @@ def p1(content: str) -> int:
             visited.add(pos)
             for n in neighboors(pos):
                 if get_at(n) == ".":
-                    if n[0] == h_big - 1:
+                    if n[0] == w_big - 1:
                         pp(f"[DDA] day12:: distance to exit {steps + 1}")
                         return steps + 1
                     q.append((n, steps + 1))
