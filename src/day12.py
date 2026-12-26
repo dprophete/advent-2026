@@ -97,7 +97,7 @@ def analize_room(room: Room):
 
     find_dist(north, east)
     find_dist(north, south)
-    # find_dist(north, west)
+    find_dist(north, west)
 
     find_dist(south, east)
     find_dist(south, north)
@@ -208,7 +208,7 @@ def p1(max_power: int):
                         x = x + 1
                         if x == w_big - 1:
                             pp(
-                                f"[DDA] day12:: distance to exit for start {start}: {dist + extra_dist + 1}"
+                                f"[DDA] day12:: exit for start {start}: {dist + extra_dist + 1}"
                             )
                             return dist + extra_dist + 1
 
