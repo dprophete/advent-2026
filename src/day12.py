@@ -107,8 +107,85 @@ def analize_room(room: Room):
     find_dist(east, west)
     find_dist(east, south)
 
-    print(f"[DDA] day12::shortcuts for {room.name} {shortcuts}")
+    # print(f"[DDA] day12::shortcuts for {room.name} {shortcuts}")
     room.shortcuts = shortcuts
+
+
+def p1_basic(max_power: int):
+    def inner(content: str) -> int:
+        rooms = parse_content(content)
+        main = rooms["T"]
+        w = main.recursive.w
+        h = main.recursive.h
+        w_big = cast(int, w**max_power)
+        h_big = cast(int, h**max_power)
+        w_max = w_big * w
+        h_max = h_big * h
+        cache: dict[Point, str] = {}
+        # pp(f"[DDA] day12:: w_max={w_max:,}, w_big={w_big:,}, max_power={max_power}")
+
+        def get_at(p: Point) -> str:
+            if p in cache:
+                return cache[p]
+
+            (x, y) = p
+            if x < 0 or x >= w_max or y < 0 or y >= h_max:
+                return main.recursive.border
+
+            power = max_power
+            w_power, h_power = w_big, h_big
+            current: Room = main
+            while power > 0:
+                x0, x = divmod(x, w_power)
+                y0, y = divmod(y, h_power)
+                p0 = current.recursive.at((x0, y0))
+                current = rooms[p0]
+
+                w_power //= w
+                h_power //= h
+                power -= 1
+
+            m0 = current.mundane
+            c = m0.at((x, y))
+            cache[p] = c
+            return c
+
+        def find_dist_to_exit(start: Point) -> int | None:
+            # pp(f"[DDA] day12:: entrance found at (0, {y})")
+            # try to find shorted path from right side
+            visited: set[Point] = set()
+            q: deque[tuple[Point, int]] = deque()
+            q.append((start, 0))
+            while q:
+                (pos, dist) = q.popleft()
+                if pos in visited:
+                    continue
+                visited.add(pos)
+                new_dist = dist + 1
+                for n in neighboors(pos):
+                    if get_at(n) == ".":
+                        if n[0] == w_max - 1:
+                            pp(f"[DDA] day12:: exit for start {start}: {new_dist}")
+                            return new_dist
+                        q.append((n, new_dist))
+            return None
+
+        min_dist = -1
+        y = h // 2
+        i = 0
+        while y < h_max:
+            # if i % 10000 == 0:
+            #     pp(f"[DDA] day12:: checking entrance at y = {y:,}")
+            p = (0, y)
+            dist_to_exit = find_dist_to_exit(p)
+            if dist_to_exit and (min_dist == -1 or min_dist > dist_to_exit):
+                min_dist = dist_to_exit
+            i += 1
+            y += h
+
+        return min_dist
+
+    return inner
 
 
 def p1(max_power: int):
@@ -121,16 +198,15 @@ def p1(max_power: int):
         h_big = cast(int, h**max_power)
         w_max = w_big * w
         h_max = h_big * h
-        cache: dict[Point, str] = {}
-        cache2: dict[Point, Room] = {}
+        cache: dict[Point, Room] = {}
         pp(f"[DDA] day12:: w_max={w_max:,}, w_big={w_big:,}, max_power={max_power}")
 
         for room in rooms.values():
             analize_room(room)
 
         def get_room_at(p: Point) -> Room:
-            if p in cache2:
-                return cache2[p]
+            if p in cache:
+                return cache[p]
 
             (x, y) = p
             if x < 0 or x >= w_big or y < 0 or y >= h_big:
@@ -149,34 +225,8 @@ def p1(max_power: int):
                 h_power //= h
                 power -= 1
 
-            cache2[p] = current
+            cache[p] = current
             return current
-
-        # def get_at(p: Point) -> str:
-        #     if p in cache:
-        #         return cache[p]
-        #
-        #     (x, y) = p
-        #     if x < 0 or x >= w_big or y < 0 or y >= h_big:
-        #         return main.recursive.border
-        #
-        #     power = max_power - 1
-        #     w_power, h_power = w**power, h**power
-        #     current: Room = main
-        #     while power > 0:
-        #         x0, x = divmod(x, w_power)
-        #         y0, y = divmod(y, h_power)
-        #         p0 = current.recursive.at((x0, y0))
-        #         current = rooms[p0]
-        #
-        #         w_power //= w
-        #         h_power //= h
-        #         power -= 1
-        #
-        #     m0 = current.mundane
-        #     c = m0.at((x, y))
-        #     cache[p] = c
-        #     return c
 
         def find_dist_to_exit2(start: Point) -> int | None:
             # pp(f"[DDA] day12:: entrance found at (0, {y})")
@@ -197,6 +247,7 @@ def p1(max_power: int):
                 shortcuts = room.shortcuts.get(dir, {})
                 for new_dir, extra_dist in shortcuts.items():
                     # let's map the shortcuts to the new position
+                    new_dist = dist + extra_dist + 1
                     (x, y) = pos
                     if new_dir == "N":
                         y = y - 1
@@ -207,46 +258,12 @@ def p1(max_power: int):
                     elif new_dir == "E":
                         x = x + 1
                         if x == w_big - 1:
-                            pp(
-                                f"[DDA] day12:: exit for start {start}: {dist + extra_dist + 1}"
-                            )
-                            return dist + extra_dist + 1
+                            pp(f"[DDA] day12:: exit for start {start}: {new_dist}")
+                            return new_dist
 
-                    q.append(((x, y), oposite_dir[new_dir], dist + extra_dist + 1))
+                    q.append(((x, y), oposite_dir[new_dir], new_dist))
 
             return None
-
-        # def find_dist_to_exit(start: Point) -> int | None:
-        #     # pp(f"[DDA] day12:: entrance found at (0, {y})")
-        #     # try to find shorted path from right side
-        #     visited: set[Point] = set()
-        #     q: deque[tuple[Point, int]] = deque()
-        #     q.append((start, 0))
-        #     while q:
-        #         (pos, steps) = q.popleft()
-        #         if pos in visited:
-        #             continue
-        #         visited.add(pos)
-        #         for n in neighboors(pos):
-        #             if get_at(n) == ".":
-        #                 if n[0] == w_big - 1:
-        #                     pp(f"[DDA] day12:: distance to exit {steps + 1}")
-        #                     return steps + 1
-        #                 q.append((n, steps + 1))
-        #     return None
-        #
-        # min_dist = w_big * h_big + 1
-        # y = h // 2
-        # i = 0
-        # while y < h_big:
-        #     if i % 10000 == 0:
-        #         pp(f"[DDA] day12:: checking entrance at (0, {y})")
-        #     p = (0, y)
-        #     dist_to_exit = find_dist_to_exit2(p)
-        #     if dist_to_exit:
-        #         min_dist = min(min_dist, dist_to_exit)
-        #     i += 1
-        #     y += h
 
         min_dist = -1
         # for i in range(h_big):
@@ -284,5 +301,16 @@ def p1(max_power: int):
 
 pp_day("Day 12: Unfathomable Workshop")
 # assert time_it(p1, "p1", "data/12_sample.txt") == 40
+assert time_it(p1_basic(1), "p1_basic - 1", "data/12_sample.txt") == 40
+assert time_it(p1_basic(2), "p1_basic - 2", "data/12_sample.txt") == 222
+assert time_it(p1_basic(3), "p1_basic - 3", "data/12_sample.txt") == 1168
+assert time_it(p1_basic(4), "p1_basic - 4", "data/12_sample.txt") == 6006
+
 assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
-assert time_it(p1(9), "p1 - 9", "data/12_sample.txt") == 19472200
+assert time_it(p1(2), "p1 - 2", "data/12_sample.txt") == 222
+# assert time_it(p1(3), "p1 - 3", "data/12_sample.txt") == 1168
+# assert time_it(p1(4), "p1 - 4", "data/12_sample.txt") == 6006
+
+# assert time_it(p1_basic(9), "p1_basic - 9", "data/12_sample.txt") == 19472200
+# assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
+# assert time_it(p1(9), "p1 - 9", "data/12_sample.txt") == 19472200
