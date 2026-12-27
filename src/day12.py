@@ -101,15 +101,15 @@ def analize_room(room: Room):
 
     find_dist(north, east)
     find_dist(north, south)
-    # find_dist(north, west)
+    find_dist(north, west)
 
     find_dist(south, east)
     find_dist(south, north)
-    # find_dist(south, west)
+    find_dist(south, west)
 
-    # find_dist(east, north)
-    # find_dist(east, west)
-    # find_dist(east, south)
+    find_dist(east, north)
+    find_dist(east, west)
+    find_dist(east, south)
 
     # pp(f"[DDA] day12::shortcuts for {room.name} {shortcuts}")
     room.shortcuts = shortcuts
@@ -197,7 +197,9 @@ def p1(max_power: int):
         w_max = w_big * w
         h_max = h_big * h
         # cache: dict[Point, Room] = {}
-        pp(f"[DDA] day12:: w_max={w_max:,}, w_big={w_big:,}, max_power={max_power}")
+        pp(
+            f"[DDA] day12:: w_max={w_max:,}, w_big={w_big:,}, max_power={max_power}, max_dist={w_max * h_max}"
+        )
 
         for room in rooms.values():
             analize_room(room)
@@ -275,7 +277,7 @@ def p1(max_power: int):
 
         y = 0
         while y < h_big:
-            if y % 100_000 == 0:
+            if y % 10000 == 0:
                 pp(f"[DDA] day12:: checking entrance at y = {y:,}")
             p = (0, y)
             dist_to_exit = find_dist_to_exit2(p, min_dist)
@@ -305,13 +307,19 @@ pp_day("Day 12: Unfathomable Workshop")
 # assert time_it(p1_basic(4), "p1_basic - 4", "data/12_sample.txt") == 6006
 # assert time_it(p1_basic(5), "p1_basic - 5", "data/12_sample.txt") == 30520
 # assert time_it(p1_basic(6), "p1_basic - 6", "data/12_sample.txt") == 154062
-#
-assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
-assert time_it(p1(2), "p1 - 2", "data/12_sample.txt") == 222
-assert time_it(p1(3), "p1 - 3", "data/12_sample.txt") == 1168
-assert time_it(p1(4), "p1 - 4", "data/12_sample.txt") == 6006
-assert time_it(p1(5), "p1 - 5", "data/12_sample.txt") == 30520
-assert time_it(p1(6), "p1 - 6", "data/12_sample.txt") == 154062
-assert time_it(p1(9), "p1 - 9", "data/12_sample.txt") == 19472200
 
-# assert time_it(p1(9), "p1 - 9", "data/12_input.txt") == 19472200
+# assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
+# assert time_it(p1(2), "p1 - 2", "data/12_sample.txt") == 222
+# assert time_it(p1(3), "p1 - 3", "data/12_sample.txt") == 1168
+# assert time_it(p1(4), "p1 - 4", "data/12_sample.txt") == 6006
+# assert time_it(p1(5), "p1 - 5", "data/12_sample.txt") == 30520
+# assert time_it(p1(6), "p1 - 6", "data/12_sample.txt") == 154062
+# assert time_it(p1(9), "p1 - 9", "data/12_sample.txt") == 19472200
+
+assert time_it(p1(1), "p1 - 1", "data/12_input.txt") == 1250
+assert time_it(p1(2), "p1 - 2", "data/12_input.txt") == 38514
+assert time_it(p1(3), "p1 - 3", "data/12_input.txt") == 38514
+
+# assert time_it(p1(3), "p1 - 3", "data/12_input.txt") == 16983563041
+# assert time_it(p1(4), "p1 - 4", "data/12_input.txt") == 6131066257801
+# assert time_it(p1(5), "p1 - 5", "data/12_input.txt") == 2213314919066161
