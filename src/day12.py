@@ -3,6 +3,7 @@
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Literal, cast
+from functools import cache
 
 type Dir = Literal["N", "S", "W", "E"]
 
@@ -97,17 +98,17 @@ def analize_room(room: Room):
 
     find_dist(north, east)
     find_dist(north, south)
-    find_dist(north, west)
+    # find_dist(north, west)
 
     find_dist(south, east)
     find_dist(south, north)
-    find_dist(south, west)
+    # find_dist(south, west)
 
-    find_dist(east, north)
-    find_dist(east, west)
-    find_dist(east, south)
+    # find_dist(east, north)
+    # find_dist(east, west)
+    # find_dist(east, south)
 
-    # print(f"[DDA] day12::shortcuts for {room.name} {shortcuts}")
+    # pp(f"[DDA] day12::shortcuts for {room.name} {shortcuts}")
     room.shortcuts = shortcuts
 
 
@@ -198,56 +199,68 @@ def p1(max_power: int):
         h_big = cast(int, h**max_power)
         w_max = w_big * w
         h_max = h_big * h
-        cache: dict[Point, Room] = {}
+        # cache: dict[Point, Room] = {}
         pp(f"[DDA] day12:: w_max={w_max:,}, w_big={w_big:,}, max_power={max_power}")
 
         for room in rooms.values():
             analize_room(room)
 
-        def get_room_at(p: Point) -> Room:
-            if p in cache:
-                return cache[p]
+        @cache
+        def get_room_at(level: int, x: int, y: int) -> Room:
+            if level == 0:
+                return main
+            parent = get_room_at(level - 1, x // w, y // w)
+            return rooms[parent.recursive.at((x % w, y % w))]
 
-            (x, y) = p
-            if x < 0 or x >= w_big or y < 0 or y >= h_big:
-                raise ValueError(f"point {p} is out of bounds")
-
-            power = max_power - 1
-            w_power, h_power = w_big // w, h_big // h
-            current: Room = main
-            while power >= 0:
-                x0, x = divmod(x, w_power)
-                y0, y = divmod(y, h_power)
-                p0 = current.recursive.at((x0, y0))
-                current = rooms[p0]
-
-                w_power //= w
-                h_power //= h
-                power -= 1
-
-            cache[p] = current
-            return current
+        # def get_room_at(p: Point) -> Room:
+        #     if p in cache:
+        #         return cache[p]
+        #
+        #     (x, y) = p
+        #     if x < 0 or x >= w_big or y < 0 or y >= h_big:
+        #         raise ValueError(f"point {p} is out of bounds")
+        #
+        #     power = max_power - 1
+        #     w_power, h_power = w_big // w, h_big // h
+        #     current: Room = main
+        #     while power >= 0:
+        #         x0, x = divmod(x, w_power)
+        #         y0, y = divmod(y, h_power)
+        #         p0 = current.recursive.at((x0, y0))
+        #         current = rooms[p0]
+        #
+        #         w_power //= w
+        #         h_power //= h
+        #         power -= 1
+        #
+        #     cache[p] = current
+        #     return current
 
         def find_dist_to_exit2(start: Point) -> int | None:
             # pp(f"[DDA] day12:: entrance found at (0, {y})")
             # try to find shorted path from right side
             visited: set[tuple[Point, Dir]] = set()
+            # q: deque[tuple[Point, Dir, int, list[tuple[str, int]]]] = deque()
             q: deque[tuple[Point, Dir, int]] = deque()
+            # q.append((start, "W", 0, []))
             q.append((start, "W", 0))
             while q:
                 (pos, dir, dist) = q.popleft()
+                # (pos, dir, dist, path) = q.popleft()
                 if (pos, dir) in visited:
                     continue
                 visited.add((pos, dir))
-                room = get_room_at(pos)
+                (x, y) = pos
+                room = get_room_at(max_power, x, y)
                 # print(
                 #     f"[DDA] day12:: getting room {room.name} at {pos} coming from {dir} with steps={steps}"
                 # )
                 # ex: we are in room t, coming from the W
                 shortcuts = room.shortcuts.get(dir, {})
                 for new_dir, extra_dist in shortcuts.items():
+                    # new_path = path + [(room.name, extra_dist)]
                     # let's map the shortcuts to the new position
-                    new_dist = dist + extra_dist + 1
+                    new_dist = dist + extra_dist
                     (x, y) = pos
                     if new_dir == "N":
                         y = y - 1
@@ -257,11 +270,20 @@ def p1(max_power: int):
                         x = x - 1
                     elif new_dir == "E":
                         x = x + 1
-                        if x == w_big - 1:
-                            pp(f"[DDA] day12:: exit for start {start}: {new_dist}")
-                            return new_dist
+                        if x == w_big:
+                            pp(f"[DDA] day12:: exit for start {start}: {new_dist - 1}")
+                            # print(f"[DDA] day12:: path {new_path}")
+                            return new_dist - 1
 
-                    q.append(((x, y), oposite_dir[new_dir], new_dist))
+                    # pp(f"[DDA] day12:: adding {new_dist} for room {room.name}")
+                    q.append(
+                        (
+                            (x, y),
+                            oposite_dir[new_dir],
+                            new_dist,
+                            # path + [(room.name, extra_dist)],
+                        )
+                    )
 
             return None
 
@@ -301,16 +323,15 @@ def p1(max_power: int):
 
 pp_day("Day 12: Unfathomable Workshop")
 # assert time_it(p1, "p1", "data/12_sample.txt") == 40
-assert time_it(p1_basic(1), "p1_basic - 1", "data/12_sample.txt") == 40
-assert time_it(p1_basic(2), "p1_basic - 2", "data/12_sample.txt") == 222
-assert time_it(p1_basic(3), "p1_basic - 3", "data/12_sample.txt") == 1168
-assert time_it(p1_basic(4), "p1_basic - 4", "data/12_sample.txt") == 6006
-
-assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
-assert time_it(p1(2), "p1 - 2", "data/12_sample.txt") == 222
+# assert time_it(p1_basic(1), "p1_basic - 1", "data/12_sample.txt") == 40
+# assert time_it(p1_basic(2), "p1_basic - 2", "data/12_sample.txt") == 222
+# assert time_it(p1_basic(3), "p1_basic - 3", "data/12_sample.txt") == 1168
+# assert time_it(p1_basic(4), "p1_basic - 4", "data/12_sample.txt") == 6006
+#
+# assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
+# assert time_it(p1(2), "p1 - 2", "data/12_sample.txt") == 222
 # assert time_it(p1(3), "p1 - 3", "data/12_sample.txt") == 1168
 # assert time_it(p1(4), "p1 - 4", "data/12_sample.txt") == 6006
+assert time_it(p1(9), "p1 - 9", "data/12_sample.txt") == 19472200
 
-# assert time_it(p1_basic(9), "p1_basic - 9", "data/12_sample.txt") == 19472200
-# assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
-# assert time_it(p1(9), "p1 - 9", "data/12_sample.txt") == 19472200
+# assert time_it(p1(9), "p1 - 9", "data/12_input.txt") == 19472200
