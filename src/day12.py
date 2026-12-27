@@ -257,7 +257,7 @@ def p1(max_power: int):
                     # new_path = path + [(room.name, extra_dist)]
                     # let's map the shortcuts to the new position
                     new_dist = dist + extra_dist
-                    if new_dist >= min_dist:
+                    if new_dist > min_dist:
                         continue
                     new_pos = add(pos, delta[new_dir])
                     if new_pos[0] == w_big and new_dir == "E":
