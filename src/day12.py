@@ -241,12 +241,11 @@ def p1(max_power: int):
             q: list[tuple[int, Point, Dir]] = []
             # q.append((start, "W", 0, []))
             q.append((0, start, "W"))
-            best = w_max * h_max
+            best = min_dist
             while q:
                 (dist, pos, dir) = heapq.heappop(q)
                 if dist >= best:
-                    pp(f"[DDA] day12:: exit for start {start}: {best}")
-                    return best
+                    break
                 # (pos, dir, dist, path) = q.popleft()
                 if (pos, dir) in visited:
                     continue
@@ -262,13 +261,13 @@ def p1(max_power: int):
                     # new_path = path + [(room.name, extra_dist)]
                     # let's map the shortcuts to the new position
                     new_dist = dist + extra_dist
-                    if new_dist > min_dist:
-                        continue
                     new_pos = add(pos, delta[new_dir])
                     if new_pos[0] == w_big and new_dir == "E":
                         best = min(best, new_dist - 1)
                         # print(f"[DDA] day12:: path {new_path}")
                         # return new_dist - 1
+                        continue
+                    if new_dist >= best:
                         continue
 
                     # pp(f"[DDA] day12:: adding {new_dist} for room {room.name}")
@@ -282,7 +281,11 @@ def p1(max_power: int):
                         ),
                     )
 
-            return None
+            if best < min_dist:
+                pp(f"[DDA] day12:: exit for start {start}: {best}")
+                return best
+            else:
+                return None
 
         min_dist = w_max * h_max
         # for i in range(h_big):
@@ -298,7 +301,7 @@ def p1(max_power: int):
             # )
             p = (0, y)
             dist_to_exit = find_dist_to_exit2(p, min_dist)
-            if dist_to_exit and min_dist > dist_to_exit:
+            if dist_to_exit != None:
                 min_dist = dist_to_exit
             y += 1
 
