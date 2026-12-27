@@ -236,26 +236,18 @@ def p1(max_power: int):
         def find_dist_to_exit2(start: Point, min_dist: int) -> int | None:
             # pp(f"[DDA] day12:: entrance found at (0, {y})")
             # try to find shorted path from right side
-            visited: set[tuple[Point, Dir]] = set()
-            # q: deque[tuple[Point, Dir, int, list[tuple[str, int]]]] = deque()
-            q: list[tuple[int, Point, Dir]] = []
-            # q.append((start, "W", 0, []))
-            q.append((0, start, "W"))
+            visited: set[Point] = set()
+            q: list[tuple[int, Point, Dir]] = [(0, start, "W")]
             best = min_dist
             while q:
                 (dist, pos, dir) = heapq.heappop(q)
                 if dist >= best:
                     break
-                # (pos, dir, dist, path) = q.popleft()
-                if (pos, dir) in visited:
+                if (pos) in visited:
                     continue
-                visited.add((pos, dir))
+                visited.add(pos)
                 (x, y) = pos
                 room = get_room_at(max_power, x, y)
-                # print(
-                #     f"[DDA] day12:: getting room {room.name} at {pos} coming from {dir} with steps={steps}"
-                # )
-                # ex: we are in room t, coming from the W
                 shortcuts = room.shortcuts.get(dir, {})
                 for new_dir, extra_dist in shortcuts.items():
                     # new_path = path + [(room.name, extra_dist)]
@@ -264,22 +256,11 @@ def p1(max_power: int):
                     new_pos = add(pos, delta[new_dir])
                     if new_pos[0] == w_big and new_dir == "E":
                         best = min(best, new_dist - 1)
-                        # print(f"[DDA] day12:: path {new_path}")
-                        # return new_dist - 1
                         continue
                     if new_dist >= best:
                         continue
 
-                    # pp(f"[DDA] day12:: adding {new_dist} for room {room.name}")
-                    heapq.heappush(
-                        q,
-                        (
-                            new_dist,
-                            new_pos,
-                            oposite_dir[new_dir],
-                            # path + [(room.name, extra_dist)],
-                        ),
-                    )
+                    heapq.heappush(q, (new_dist, new_pos, oposite_dir[new_dir]))
 
             if best < min_dist:
                 pp(f"[DDA] day12:: exit for start {start}: {best}")
@@ -294,19 +275,14 @@ def p1(max_power: int):
 
         y = 0
         while y < h_big:
-            if y % 10000 == 0:
+            if y % 100_000 == 0:
                 pp(f"[DDA] day12:: checking entrance at y = {y:,}")
-            # print(
-            #     f"[DDA] day12:: --------------------------------------------------------------------------------"
-            # )
             p = (0, y)
             dist_to_exit = find_dist_to_exit2(p, min_dist)
             if dist_to_exit != None:
                 min_dist = dist_to_exit
             y += 1
 
-        # for y in range(min(28, h_big)):
-        # print("".join([get_at((x, y)) for x in range(min(70, w_big))]))
         return min_dist
 
     return inner
