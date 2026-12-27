@@ -3,6 +3,7 @@
 from collections import deque
 from dataclasses import dataclass, field
 from functools import cache
+import heapq
 from typing import Literal, cast
 
 type Dir = Literal["N", "S", "W", "E"]
@@ -237,11 +238,15 @@ def p1(max_power: int):
             # try to find shorted path from right side
             visited: set[tuple[Point, Dir]] = set()
             # q: deque[tuple[Point, Dir, int, list[tuple[str, int]]]] = deque()
-            q: deque[tuple[Point, Dir, int]] = deque()
+            q: list[tuple[int, Point, Dir]] = []
             # q.append((start, "W", 0, []))
-            q.append((start, "W", 0))
+            q.append((0, start, "W"))
+            best = w_max * h_max
             while q:
-                (pos, dir, dist) = q.popleft()
+                (dist, pos, dir) = heapq.heappop(q)
+                if dist >= best:
+                    pp(f"[DDA] day12:: exit for start {start}: {best}")
+                    return best
                 # (pos, dir, dist, path) = q.popleft()
                 if (pos, dir) in visited:
                     continue
@@ -261,18 +266,20 @@ def p1(max_power: int):
                         continue
                     new_pos = add(pos, delta[new_dir])
                     if new_pos[0] == w_big and new_dir == "E":
-                        pp(f"[DDA] day12:: exit for start {start}: {new_dist - 1}")
+                        best = min(best, new_dist - 1)
                         # print(f"[DDA] day12:: path {new_path}")
-                        return new_dist - 1
+                        # return new_dist - 1
+                        continue
 
                     # pp(f"[DDA] day12:: adding {new_dist} for room {room.name}")
-                    q.append(
+                    heapq.heappush(
+                        q,
                         (
+                            new_dist,
                             new_pos,
                             oposite_dir[new_dir],
-                            new_dist,
                             # path + [(room.name, extra_dist)],
-                        )
+                        ),
                     )
 
             return None
@@ -318,10 +325,10 @@ pp_day("Day 12: Unfathomable Workshop")
 # assert time_it(p1_basic(3), "p1_basic - 3", "data/12_sample.txt") == 1168
 # assert time_it(p1_basic(4), "p1_basic - 4", "data/12_sample.txt") == 6006
 #
-# assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
-# assert time_it(p1(2), "p1 - 2", "data/12_sample.txt") == 222
-# assert time_it(p1(3), "p1 - 3", "data/12_sample.txt") == 1168
-# assert time_it(p1(4), "p1 - 4", "data/12_sample.txt") == 6006
+assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
+assert time_it(p1(2), "p1 - 2", "data/12_sample.txt") == 222
+assert time_it(p1(3), "p1 - 3", "data/12_sample.txt") == 1168
+assert time_it(p1(4), "p1 - 4", "data/12_sample.txt") == 6006
 assert time_it(p1(9), "p1 - 9", "data/12_sample.txt") == 19472200
 
 # assert time_it(p1(9), "p1 - 9", "data/12_input.txt") == 19472200
