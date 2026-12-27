@@ -2,8 +2,8 @@
 
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Literal, cast
 from functools import cache
+from typing import Literal, cast
 
 type Dir = Literal["N", "S", "W", "E"]
 
@@ -16,6 +16,8 @@ oposite_dir: dict[Dir, Dir] = {
     "W": "E",
     "E": "W",
 }
+
+delta: dict[Dir, Point] = {"N": (0, -1), "S": (0, 1), "E": (1, 0), "W": (-1, 0)}
 
 # --------------------------------------------------------------------------------
 # p1
@@ -122,13 +124,10 @@ def p1_basic(max_power: int):
         h_big = cast(int, h**max_power)
         w_max = w_big * w
         h_max = h_big * h
-        cache: dict[Point, str] = {}
         # pp(f"[DDA] day12:: w_max={w_max:,}, w_big={w_big:,}, max_power={max_power}")
 
+        @cache
         def get_at(p: Point) -> str:
-            if p in cache:
-                return cache[p]
-
             (x, y) = p
             if x < 0 or x >= w_max or y < 0 or y >= h_max:
                 return main.recursive.border
@@ -146,10 +145,7 @@ def p1_basic(max_power: int):
                 h_power //= h
                 power -= 1
 
-            m0 = current.mundane
-            c = m0.at((x, y))
-            cache[p] = c
-            return c
+            return current.mundane.at((x, y))
 
         def find_dist_to_exit(start: Point) -> int | None:
             # pp(f"[DDA] day12:: entrance found at (0, {y})")
@@ -209,8 +205,8 @@ def p1(max_power: int):
         def get_room_at(level: int, x: int, y: int) -> Room:
             if level == 0:
                 return main
-            parent = get_room_at(level - 1, x // w, y // w)
-            return rooms[parent.recursive.at((x % w, y % w))]
+            parent = get_room_at(level - 1, x // w, y // h)
+            return rooms[parent.recursive.at((x % w, y % h))]
 
         # def get_room_at(p: Point) -> Room:
         #     if p in cache:
@@ -261,24 +257,16 @@ def p1(max_power: int):
                     # new_path = path + [(room.name, extra_dist)]
                     # let's map the shortcuts to the new position
                     new_dist = dist + extra_dist
-                    (x, y) = pos
-                    if new_dir == "N":
-                        y = y - 1
-                    elif new_dir == "S":
-                        y = y + 1
-                    elif new_dir == "W":
-                        x = x - 1
-                    elif new_dir == "E":
-                        x = x + 1
-                        if x == w_big:
-                            pp(f"[DDA] day12:: exit for start {start}: {new_dist - 1}")
-                            # print(f"[DDA] day12:: path {new_path}")
-                            return new_dist - 1
+                    new_pos = add(pos, delta[new_dir])
+                    if new_dir == "E" and new_pos[0] == w_big:
+                        pp(f"[DDA] day12:: exit for start {start}: {new_dist - 1}")
+                        # print(f"[DDA] day12:: path {new_path}")
+                        return new_dist - 1
 
                     # pp(f"[DDA] day12:: adding {new_dist} for room {room.name}")
                     q.append(
                         (
-                            (x, y),
+                            new_pos,
                             oposite_dir[new_dir],
                             new_dist,
                             # path + [(room.name, extra_dist)],
