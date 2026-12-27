@@ -236,16 +236,16 @@ def p1(max_power: int):
         def find_dist_to_exit2(start: Point, min_dist: int) -> int | None:
             # pp(f"[DDA] day12:: entrance found at (0, {y})")
             # try to find shorted path from right side
-            visited: set[Point] = set()
+            visited: set[tuple[Point, Dir]] = set()
             q: list[tuple[int, Point, Dir]] = [(0, start, "W")]
             best = min_dist
             while q:
                 (dist, pos, dir) = heapq.heappop(q)
                 if dist >= best:
                     break
-                if (pos) in visited:
+                if (pos, dir) in visited:
                     continue
-                visited.add(pos)
+                visited.add((pos, dir))
                 (x, y) = pos
                 room = get_room_at(max_power, x, y)
                 shortcuts = room.shortcuts.get(dir, {})
@@ -279,7 +279,7 @@ def p1(max_power: int):
                 pp(f"[DDA] day12:: checking entrance at y = {y:,}")
             p = (0, y)
             dist_to_exit = find_dist_to_exit2(p, min_dist)
-            if dist_to_exit != None:
+            if dist_to_exit is not None:
                 min_dist = dist_to_exit
             y += 1
 
@@ -303,11 +303,15 @@ pp_day("Day 12: Unfathomable Workshop")
 # assert time_it(p1_basic(2), "p1_basic - 2", "data/12_sample.txt") == 222
 # assert time_it(p1_basic(3), "p1_basic - 3", "data/12_sample.txt") == 1168
 # assert time_it(p1_basic(4), "p1_basic - 4", "data/12_sample.txt") == 6006
+# assert time_it(p1_basic(5), "p1_basic - 5", "data/12_sample.txt") == 30520
+# assert time_it(p1_basic(6), "p1_basic - 6", "data/12_sample.txt") == 154062
 #
 assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
 assert time_it(p1(2), "p1 - 2", "data/12_sample.txt") == 222
 assert time_it(p1(3), "p1 - 3", "data/12_sample.txt") == 1168
 assert time_it(p1(4), "p1 - 4", "data/12_sample.txt") == 6006
+assert time_it(p1(5), "p1 - 5", "data/12_sample.txt") == 30520
+assert time_it(p1(6), "p1 - 6", "data/12_sample.txt") == 154062
 assert time_it(p1(9), "p1 - 9", "data/12_sample.txt") == 19472200
 
 # assert time_it(p1(9), "p1 - 9", "data/12_input.txt") == 19472200
