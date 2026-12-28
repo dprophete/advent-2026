@@ -6,19 +6,19 @@ from functools import cache
 import heapq
 from typing import Literal, cast
 
-type Dir = Literal["N", "S", "W", "E"]
+type Side = Literal["N", "S", "W", "E"]
 
 from matrix import *
 from utils import pp, pp_day, time_it
 
-oposite_dir: dict[Dir, Dir] = {
+oposite_side: dict[Side, Side] = {
     "N": "S",
     "S": "N",
     "W": "E",
     "E": "W",
 }
 
-delta: dict[Dir, Point] = {"N": (0, -1), "S": (0, 1), "E": (1, 0), "W": (-1, 0)}
+delta: dict[Side, Point] = {"N": (0, -1), "S": (0, 1), "E": (1, 0), "W": (-1, 0)}
 
 # --------------------------------------------------------------------------------
 # p1
@@ -30,8 +30,8 @@ class Room:
     name: str
     mundane: Matrix
     recursive: Matrix
-    # a dict of shortcuts from one direction to another with the distance
-    shortcuts: dict[Dir, dict[Dir, int]] = field(default_factory=dict)
+    # a dict of shortcuts from one side to another with the distance
+    shortcuts: dict[Side, dict[Side, int]] = field(default_factory=dict)
 
 
 def parse_content(content: str) -> dict[str, Room]:
@@ -62,7 +62,7 @@ def parse_content(content: str) -> dict[str, Room]:
 
 
 def analize_room(room: Room):
-    shortcuts: dict[Dir, dict[Dir, int]] = {}
+    shortcuts: dict[Side, dict[Side, int]] = {}
 
     # we have 4 point
     north = (room.mundane.w // 2, 0)
@@ -70,7 +70,7 @@ def analize_room(room: Room):
     west = (0, room.mundane.h // 2)
     east = (room.mundane.w - 1, room.mundane.h // 2)
 
-    dir_map: dict[Point, Dir] = {
+    side_map: dict[Point, Side] = {
         north: "N",
         south: "S",
         west: "W",
@@ -89,7 +89,7 @@ def analize_room(room: Room):
             for n in neighboors(pos):
                 if room.mundane.at(n) == ".":
                     if n == end:
-                        shortcuts.setdefault(dir_map[start], {})[dir_map[end]] = (
+                        shortcuts.setdefault(side_map[start], {})[side_map[end]] = (
                             dist + 1
                         )
                         return
@@ -115,77 +115,6 @@ def analize_room(room: Room):
     room.shortcuts = shortcuts
 
 
-def p1_basic(max_power: int):
-    def inner(content: str) -> int:
-        rooms = parse_content(content)
-        main = rooms["T"]
-        w = main.recursive.w
-        h = main.recursive.h
-        w_big = cast(int, w**max_power)
-        h_big = cast(int, h**max_power)
-        w_max = w_big * w
-        h_max = h_big * h
-        # pp(f"[DDA] day12:: w_max={w_max:,}, w_big={w_big:,}, max_power={max_power}")
-
-        @cache
-        def get_at(p: Point) -> str:
-            (x, y) = p
-            if x < 0 or x >= w_max or y < 0 or y >= h_max:
-                return main.recursive.border
-
-            power = max_power
-            w_power, h_power = w_big, h_big
-            current: Room = main
-            while power > 0:
-                x0, x = divmod(x, w_power)
-                y0, y = divmod(y, h_power)
-                p0 = current.recursive.at((x0, y0))
-                current = rooms[p0]
-
-                w_power //= w
-                h_power //= h
-                power -= 1
-
-            return current.mundane.at((x, y))
-
-        def find_dist_to_exit(start: Point) -> int | None:
-            # pp(f"[DDA] day12:: entrance found at (0, {y})")
-            # try to find shorted path from right side
-            visited: set[Point] = set()
-            q: deque[tuple[Point, int]] = deque()
-            q.append((start, 0))
-            while q:
-                (pos, dist) = q.popleft()
-                if pos in visited:
-                    continue
-                visited.add(pos)
-                new_dist = dist + 1
-                for n in neighboors(pos):
-                    if get_at(n) == ".":
-                        if n[0] == w_max - 1:
-                            pp(f"[DDA] day12:: exit for start {start}: {new_dist}")
-                            return new_dist
-                        q.append((n, new_dist))
-            return None
-
-        min_dist = -1
-        y = h // 2
-        i = 0
-        while y < h_max:
-            # if i % 10000 == 0:
-            #     pp(f"[DDA] day12:: checking entrance at y = {y:,}")
-            p = (0, y)
-            dist_to_exit = find_dist_to_exit(p)
-            if dist_to_exit and (min_dist == -1 or min_dist > dist_to_exit):
-                min_dist = dist_to_exit
-            i += 1
-            y += h
-
-        return min_dist
-
-    return inner
-
-
 def p1(max_power: int):
     def inner(content: str) -> int:
         rooms = parse_content(content)
@@ -196,7 +125,6 @@ def p1(max_power: int):
         h_big = cast(int, h**max_power)
         w_max = w_big * w
         h_max = h_big * h
-        # cache: dict[Point, Room] = {}
         pp(
             f"[DDA] day12:: w_max={w_max:,}, w_big={w_big:,}, max_power={max_power}, max_dist={w_max * h_max}"
         )
@@ -211,88 +139,37 @@ def p1(max_power: int):
             parent = get_room_at(level - 1, x // w, y // h)
             return rooms[parent.recursive.at((x % w, y % h))]
 
-        # def get_room_at(p: Point) -> Room:
-        #     if p in cache:
-        #         return cache[p]
-        #
-        #     (x, y) = p
-        #     if x < 0 or x >= w_big or y < 0 or y >= h_big:
-        #         raise ValueError(f"point {p} is out of bounds")
-        #
-        #     power = max_power - 1
-        #     w_power, h_power = w_big // w, h_big // h
-        #     current: Room = main
-        #     while power >= 0:
-        #         x0, x = divmod(x, w_power)
-        #         y0, y = divmod(y, h_power)
-        #         p0 = current.recursive.at((x0, y0))
-        #         current = rooms[p0]
-        #
-        #         w_power //= w
-        #         h_power //= h
-        #         power -= 1
-        #
-        #     cache[p] = current
-        #     return current
-
-        def find_dist_to_exit2(start: Point, min_dist: int) -> int | None:
+        def find_dist_to_exit2(start: Point) -> int:
             # pp(f"[DDA] day12:: entrance found at (0, {y})")
             # try to find shorted path from right side
-            visited: set[tuple[Point, Dir]] = set()
-            q: list[tuple[int, Point, Dir]] = [(0, start, "W")]
-            best = min_dist
+            visited: set[Point] = set()
+            q: deque[tuple[int, Point, Side]] = deque([(0, start, "W")])
             while q:
-                (dist, pos, dir) = heapq.heappop(q)
-                if dist >= best:
-                    break
-                if (pos, dir) in visited:
+                (dist, pos, side) = q.popleft()
+                if (pos) in visited:
                     continue
-                visited.add((pos, dir))
+                visited.add(pos)
                 (x, y) = pos
                 room = get_room_at(max_power, x, y)
-                shortcuts = room.shortcuts.get(dir, {})
-                for new_dir, extra_dist in shortcuts.items():
-                    # new_path = path + [(room.name, extra_dist)]
-                    # let's map the shortcuts to the new position
+                shortcuts = room.shortcuts.get(side, {})
+                for new_side, extra_dist in shortcuts.items():
                     new_dist = dist + extra_dist
-                    new_pos = add(pos, delta[new_dir])
-                    if new_pos[0] == w_big and new_dir == "E":
-                        best = min(best, new_dist - 1)
+                    delta_ = delta[new_side]
+                    new_x = x + delta_[0]
+                    new_y = y + delta_[1]
+                    if new_x == w_big and new_side == "E":
+                        return new_dist - 1
+                    if (new_x > w_big) or (new_x < 0) or (new_y > h_big) or (new_y < 0):
                         continue
-                    if new_dist >= best:
-                        continue
+                    q.append((new_dist, (new_x, new_y), oposite_side[new_side]))
 
-                    heapq.heappush(q, (new_dist, new_pos, oposite_dir[new_dir]))
+            return -1
 
-            if best < min_dist:
-                pp(f"[DDA] day12:: exit for start {start}: {best}")
-                return best
-            else:
-                return None
-
-        min_dist = w_max * h_max
-        # for i in range(h_big):
-        #     r = get_room_at((0, i))
-        #     print(f"[DDA] day12:: room {r.name} at (0, {i})")
-
-        y = 0
-        while y < h_big:
-            if y % 10000 == 0:
-                pp(f"[DDA] day12:: checking entrance at y = {y:,}")
-            p = (0, y)
-            dist_to_exit = find_dist_to_exit2(p, min_dist)
-            if dist_to_exit is not None:
-                min_dist = dist_to_exit
-            y += 1
-
-        return min_dist
+        # we start in the center
+        dist_to_exit = find_dist_to_exit2((0, h_big // 2))
+        return dist_to_exit
 
     return inner
-
-
-# --------------------------------------------------------------------------------
-# p2
-# --------------------------------------------------------------------------------
 
 
 # --------------------------------------------------------------------------------
@@ -300,26 +177,15 @@ def p1(max_power: int):
 # --------------------------------------------------------------------------------
 
 pp_day("Day 12: Unfathomable Workshop")
-# assert time_it(p1, "p1", "data/12_sample.txt") == 40
-# assert time_it(p1_basic(1), "p1_basic - 1", "data/12_sample.txt") == 40
-# assert time_it(p1_basic(2), "p1_basic - 2", "data/12_sample.txt") == 222
-# assert time_it(p1_basic(3), "p1_basic - 3", "data/12_sample.txt") == 1168
-# assert time_it(p1_basic(4), "p1_basic - 4", "data/12_sample.txt") == 6006
-# assert time_it(p1_basic(5), "p1_basic - 5", "data/12_sample.txt") == 30520
-# assert time_it(p1_basic(6), "p1_basic - 6", "data/12_sample.txt") == 154062
-
-# assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
-# assert time_it(p1(2), "p1 - 2", "data/12_sample.txt") == 222
-# assert time_it(p1(3), "p1 - 3", "data/12_sample.txt") == 1168
-# assert time_it(p1(4), "p1 - 4", "data/12_sample.txt") == 6006
-# assert time_it(p1(5), "p1 - 5", "data/12_sample.txt") == 30520
-# assert time_it(p1(6), "p1 - 6", "data/12_sample.txt") == 154062
-# assert time_it(p1(9), "p1 - 9", "data/12_sample.txt") == 19472200
+# assert time_it(p1(0), "p1 - 0", "data/12_sample.txt") == 6
+assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
+assert time_it(p1(2), "p1 - 2", "data/12_sample.txt") == 222
+assert time_it(p1(3), "p1 - 3", "data/12_sample.txt") == 1168
+assert time_it(p1(4), "p1 - 4", "data/12_sample.txt") == 6006
+assert time_it(p1(5), "p1 - 5", "data/12_sample.txt") == 30520
+assert time_it(p1(6), "p1 - 6", "data/12_sample.txt") == 154062
+assert time_it(p1(9), "p1 - 9", "data/12_sample.txt") == 19472200
 
 assert time_it(p1(1), "p1 - 1", "data/12_input.txt") == 1250
 assert time_it(p1(2), "p1 - 2", "data/12_input.txt") == 38514
-assert time_it(p1(3), "p1 - 3", "data/12_input.txt") == 38514
-
-# assert time_it(p1(3), "p1 - 3", "data/12_input.txt") == 16983563041
-# assert time_it(p1(4), "p1 - 4", "data/12_input.txt") == 6131066257801
-# assert time_it(p1(5), "p1 - 5", "data/12_input.txt") == 2213314919066161
+# assert time_it(p1(3), "p1 - 3", "data/12_input.txt") == 1176548
