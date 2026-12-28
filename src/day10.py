@@ -78,9 +78,9 @@ def find_path2(region: Matrix, start: Point) -> list[Point]:
 
 def find_multi_path(region: Matrix, starts: list[Point]) -> int:
     # all BFS
-    # all_bfs: list[set[Point]] = [
-    #     set(find_path2(region, start) + [start]) for (idx, start) in enumerate(starts)
-    # ]
+    all_bfs: list[set[Point]] = [
+        set(find_path2(region, start) + [start]) for start in starts
+    ]
     # for idx, bfs in enumerate(all_bfs):
     #     r = region.clone()
     #     for p in bfs:
@@ -104,6 +104,14 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
         # we can move if it's empty or a target, otherwise we stay in place
         return next_pt if c == "." or c == "S" else pt
 
+    def nb_on_ideal_path(pts: list[Point]) -> int:
+        count = 0
+        for idx, pt in enumerate(pts):
+            ideal_path = all_bfs[idx]
+            if pt in ideal_path:
+                count += 1
+        return count
+
     count = 0
     while queue:
         count += 1
@@ -120,6 +128,7 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
             continue
         visited.add(pts2)
 
+        nb_ideal_path_before = nb_on_ideal_path(pts)
         for dir in [UP, RIGHT, DOWN, LEFT]:
             next_pts: list[Point] = [move(pt, dir) for pt in pts]
 
@@ -134,27 +143,17 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
                 )
                 return dist + 1
 
-            queue.append((next_pts, dirs + pp_dir_map[dir], dist + 1))
-            # next_pts2 = tuple(pt for (_, pt) in next_pts)
-            # if next_pts2 not in visited:
-            #     visited.add(next_pts2)
+            # nb_ideal_path_after = nb_on_ideal_path(next_pts)
 
-            # if we all came back to where we started, don't continue
-            # if all(pt == starts[idx] for idx, pt in next_pts):
-            #     print(
-            #         f"[DDA] day10:: ################ we came back to where we started -> dropping"
-            #     )
+            # let's check if we are getting more or less on the ideal path, if we are getting away from it, let's drop this path
+            # --> this doesn't work
+            # if nb_ideal_path_after < nb_ideal_path_before:
             #     continue
 
-            # let's see if at least one of the robots is on a proper path
-            # for idx, pt in next_pts:
-            #     ideal_path = all_bfs[idx]
-            #     if pt in ideal_path:
-            #         queue.append((next_pts, dirs + pp_dir_map[dir], dist + 1))
-            #         break
-            # break
-            # else:
-            # print(f"[DDA] day10:: dropping")
+            # let's check if we have at least one robot on the ideal path, if not, let's drop this path
+            # --> this doesn't seem to really drop any path... so really makes no difference
+            #     continue
+            queue.append((next_pts, dirs + pp_dir_map[dir], dist + 1))
 
     pp(f"[DDA] day10:: cant find path from {starts}")
     return -1
