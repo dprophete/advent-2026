@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 
-
 type Point = tuple[int, int]
 
 
