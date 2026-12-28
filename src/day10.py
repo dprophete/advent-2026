@@ -97,6 +97,13 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
     for start in starts:
         region.set(start, ".")  # we don't want to block the robots at the start
 
+    # little helper
+    def move(pt: Point, dir: Point) -> Point:
+        next_pt = add(pt, dir)
+        c = region.at(next_pt)
+        # we can move if it's empty or a target, otherwise we stay in place
+        return next_pt if c == "." or c == "S" else pt
+
     count = 0
     while queue:
         count += 1
@@ -114,24 +121,9 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
         visited.add(pts2)
 
         for dir in [UP, RIGHT, DOWN, LEFT]:
-            next_pts: list[Point] = []
-            moved_one = False
-            for pt in pts:
-                next_pt = add(pt, dir)
-                c = region.at(next_pt)
-                if c == ".":
-                    # we can move
-                    moved_one = True
-                    next_pts.append(next_pt)
-                elif c == "S":
-                    # we can move and we have arrived
-                    moved_one = True
-                    next_pts.append(next_pt)
-                else:
-                    # we are not moving
-                    next_pts.append(pt)
+            next_pts: list[Point] = [move(pt, dir) for pt in pts]
 
-            if moved_one is False:
+            if next_pts == pts:
                 # we can't move in this direction, let's skip it
                 continue
 
@@ -187,4 +179,7 @@ pp_day("Day 10: Icy Expanse")
 # assert time_it(p1, "p1", "data/10_sample.txt") == 48384
 # assert time_it(p1, "p1", "data/10_input.txt") == 38849740800
 assert time_it(p2, "p2", "data/10_sample.txt") == 21 * 16 * 34
-# assert time_it(p2, "p2", "data/10_input.txt") == 38849740800
+assert time_it(p2, "p2", "data/10_input.txt") == 38849740800
+
+#  so far: 10.47 to get to dist=18
+# [10.47s] [DDA] day10:: BFS count=700000 queue=742023 dist=18
