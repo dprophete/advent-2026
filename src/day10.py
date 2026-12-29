@@ -35,18 +35,10 @@ def parse_content(content: str) -> list[Matrix]:
     return [create_mx(region) for region in regions]
 
 
-def find_path(region: Matrix, start: Point) -> int:
-    print(f"[DDA] day10::find_path2(region, start) {find_path2(region, start)}")
-    return len(find_path2(region, start))
-
-
 def solve_region(region: Matrix) -> int:
     region.pp()
     robots = region.find_all("@")
-    count = 0
-    for r in robots:
-        count += find_path(region, r)
-    return count
+    return sum(dist_to_shelter(region, r) for r in robots)
 
 
 def p1(content: str) -> int:
@@ -61,26 +53,8 @@ def p1(content: str) -> int:
 type State = tuple[Point, ...]
 
 
-def find_path2(region: Matrix, start: Point) -> list[Point]:
-    # BFS to find the shortest path from start to any of the targets
-    queue: deque[tuple[Point, list[Point]]] = deque([(start, [])])  # pos, path
-    visited: set[Point] = set()
-    while queue:
-        (current, path) = queue.popleft()
-        if current in visited:
-            continue
-        visited.add(current)
-        for neighbor in neighboors(current):
-            c = region.at(neighbor)
-            if c == "S":
-                return path + [neighbor]
-            if c == ".":
-                queue.append((neighbor, path + [neighbor]))
-    return []
-
-
-# BFS to find the shortest path from start to any of the targets
-def find_dist(region: Matrix, start: Point) -> int:
+# BFS to find the shortest path from start to the nearest shelter
+def dist_to_shelter(region: Matrix, start: Point) -> int:
     queue: deque[tuple[Point, int]] = deque([(start, 0)])  # pos, path
     visited: set[Point] = set()
     while queue:
@@ -113,7 +87,7 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
             if c == "S":
                 distances[p] = 0
             elif c == ".":
-                distances[p] = find_dist(region, p)
+                distances[p] = dist_to_shelter(region, p)
 
     def max_dist(pts: State) -> int:
         return max(distances[pt] for pt in pts)
@@ -167,7 +141,7 @@ def solve_region2(region: Matrix) -> int:
 
 def p2(content: str) -> int:
     regions = parse_content(content)
-    return prod([solve_region2(region) for region in regions])
+    return prod(solve_region2(region) for region in regions)
 
 
 # --------------------------------------------------------------------------------
@@ -175,7 +149,7 @@ def p2(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 10: Icy Expanse")
-# assert time_it(p1, "p1", "data/10_sample.txt") == 48384
-# assert time_it(p1, "p1", "data/10_input.txt") == 38849740800
+assert time_it(p1, "p1", "data/10_sample.txt") == 48384
+assert time_it(p1, "p1", "data/10_input.txt") == 38849740800
 assert time_it(p2, "p2", "data/10_sample.txt") == 21 * 16 * 34
 assert time_it(p2, "p2", "data/10_input.txt") == 735112300
