@@ -1,10 +1,11 @@
 #!/usr/bin/env python
 
+import heapq
+from collections import deque
 from math import prod
 
 from matrix import *
 from utils import pp, pp_day, time_it
-from collections import deque
 
 # --------------------------------------------------------------------------------
 # p1
@@ -76,59 +77,70 @@ def find_path2(region: Matrix, start: Point) -> list[Point]:
     return []
 
 
+# BFS to find the shortest path from start to any of the targets
+def find_dist(region: Matrix, start: Point) -> int:
+    queue: deque[tuple[Point, int]] = deque([(start, 0)])  # pos, path
+    visited: set[Point] = set()
+    while queue:
+        (current, dist) = queue.popleft()
+        if current in visited:
+            continue
+        visited.add(current)
+        for neighbor in neighboors(current):
+            c = region.at(neighbor)
+            if c == "S":
+                return dist + 1
+            if c == ".":
+                queue.append((neighbor, dist + 1))
+    return -1
+
+
+# A* search to find the shortest path for all robots to reach a target
 def find_multi_path(region: Matrix, starts: list[Point]) -> int:
-    # all BFS
-    all_bfs: list[set[Point]] = [
-        set(find_path2(region, start) + [start]) for start in starts
-    ]
-    # for idx, bfs in enumerate(all_bfs):
-    #     r = region.clone()
-    #     for p in bfs:
-    #         r.set(p, "X")
-    #     r.pp()
-    #     print(f"[DDA] day10:: all_bfs[{idx}] = {bfs}")
-
-    # BFS to find the shortest path from start to any of the targets
-    queue: deque[tuple[list[Point], str, int]] = deque(
-        [(starts, "", 0)]
-    )  # [positions], path, distance
-    visited: set[tuple[Point, ...]] = set()  # we can't use a list in a set
-
+    # we don't want to block the robots at the start
     for start in starts:
-        region.set(start, ".")  # we don't want to block the robots at the start
+        region.set(start, ".")
 
-    # little helper
+    # compute the distance from each point to the nearest target
+    # slow, but it's ok since it's only done once
+    distances: dict[Point, int] = {}
+    for x in range(region.w):
+        for y in range(region.h):
+            p = (x, y)
+            c = region.at(p)
+            if c == "S":
+                distances[p] = 0
+            elif c == ".":
+                distances[p] = find_dist(region, p)
+
+    def max_dist(pts: list[Point]) -> int:
+        return max(distances[pt] for pt in pts)
+
+    # move point if possible, otherwise stay in place
     def move(pt: Point, dir: Point) -> Point:
         next_pt = add(pt, dir)
         c = region.at(next_pt)
         # we can move if it's empty or a target, otherwise we stay in place
         return next_pt if c == "." or c == "S" else pt
 
-    def nb_on_ideal_path(pts: list[Point]) -> int:
-        count = 0
-        for idx, pt in enumerate(pts):
-            ideal_path = all_bfs[idx]
-            if pt in ideal_path:
-                count += 1
-        return count
+    # heap of (f, dist, pts) where f = dist + max_dist(pts)
+    heap: list[tuple[int, int, list[Point]]] = [(max_dist(starts), 0, starts)]
 
-    count = 0
-    while queue:
-        count += 1
-        (pts, dirs, dist) = queue.popleft()
-        if count % 100000 == 0:
-            pp(f"[DDA] day10:: BFS count={count} queue={len(queue)} dist={dist}")
-            r = region.clone()
-            for pt in pts:
-                r.set(pt, "@")
-            r.pp()
+    worst = region.w * region.h * len(starts)
+    # best distance for each point configuration
+    # init to 0 since we reach the starts points in 0 steps
+    best: dict[tuple[Point, ...], int] = {tuple(starts): 0}
+    while heap:
+        (f, dist, pts) = heapq.heappop(heap)
 
         pts2 = tuple(pts)
-        if pts2 in visited:
+        if dist > best[pts2]:
             continue
-        visited.add(pts2)
 
-        nb_ideal_path_before = nb_on_ideal_path(pts)
+        if f == dist:
+            pp(f"[DDA] day10:: solution dist={dist}")
+            return dist
+
         for dir in [UP, RIGHT, DOWN, LEFT]:
             next_pts: list[Point] = [move(pt, dir) for pt in pts]
 
@@ -136,26 +148,13 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
                 # we can't move in this direction, let's skip it
                 continue
 
-            if all(region.at(pt) == "S" for pt in next_pts):
-                # everybody has arrived -> we are done
-                pp(
-                    f"[DDA] day10:: found path from {starts} -> {dirs + pp_dir_map[dir]} ({dist + 1})"
-                )
-                return dist + 1
+            next_pts2 = tuple(next_pts)
+            ranking = max_dist(next_pts)
+            next_dist = dist + 1
+            if next_dist < best.get(next_pts2, worst):
+                best[next_pts2] = next_dist
+                heapq.heappush(heap, (next_dist + ranking, next_dist, next_pts))
 
-            # nb_ideal_path_after = nb_on_ideal_path(next_pts)
-
-            # let's check if we are getting more or less on the ideal path, if we are getting away from it, let's drop this path
-            # --> this doesn't work
-            # if nb_ideal_path_after < nb_ideal_path_before:
-            #     continue
-
-            # let's check if we have at least one robot on the ideal path, if not, let's drop this path
-            # --> this doesn't seem to really drop any path... so really makes no difference
-            #     continue
-            queue.append((next_pts, dirs + pp_dir_map[dir], dist + 1))
-
-    pp(f"[DDA] day10:: cant find path from {starts}")
     return -1
 
 
@@ -178,7 +177,4 @@ pp_day("Day 10: Icy Expanse")
 # assert time_it(p1, "p1", "data/10_sample.txt") == 48384
 # assert time_it(p1, "p1", "data/10_input.txt") == 38849740800
 assert time_it(p2, "p2", "data/10_sample.txt") == 21 * 16 * 34
-assert time_it(p2, "p2", "data/10_input.txt") == 38849740800
-
-#  so far: 10.47 to get to dist=18
-# [10.47s] [DDA] day10:: BFS count=700000 queue=742023 dist=18
+assert time_it(p2, "p2", "data/10_input.txt") == 735112300
