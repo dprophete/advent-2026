@@ -35,24 +35,6 @@ def parse_content(content: str) -> list[Matrix]:
     return [create_mx(region) for region in regions]
 
 
-def solve_region(region: Matrix) -> int:
-    region.pp()
-    robots = region.find_all("@")
-    return sum(dist_to_shelter(region, r) for r in robots)
-
-
-def p1(content: str) -> int:
-    regions = parse_content(content)
-    return prod([solve_region(region) for region in regions])
-
-
-# --------------------------------------------------------------------------------
-# p2
-# --------------------------------------------------------------------------------
-
-type State = tuple[Point, ...]
-
-
 # BFS to find the shortest path from start to the nearest shelter
 def dist_to_shelter(region: Matrix, start: Point) -> int:
     queue: deque[tuple[Point, int]] = deque([(start, 0)])  # pos, path
@@ -71,6 +53,42 @@ def dist_to_shelter(region: Matrix, start: Point) -> int:
     return -1
 
 
+def solve_region(region: Matrix) -> int:
+    region.pp()
+    robots = region.find_all("@")
+    return sum(dist_to_shelter(region, r) for r in robots)
+
+
+def p1(content: str) -> int:
+    regions = parse_content(content)
+    return prod([solve_region(region) for region in regions])
+
+
+# --------------------------------------------------------------------------------
+# p2
+# --------------------------------------------------------------------------------
+
+type State = tuple[Point, ...]
+
+
+# BFS to find the shortest path from all points to the nearest shelter
+# it's a little easier than normal BFS: we start from all shelters and expand until we reach all points
+# so the first time we reach a point is the shortest path to the nearest shelter
+def dist_to_shelters(region: Matrix) -> dict[Point, int]:
+    shelters = region.find_all("S")
+    distances: dict[Point, int] = {s: 0 for s in shelters}
+    queue: deque[Point] = deque(shelters)
+    while queue:
+        pt = queue.popleft()
+        dist_to_pt = distances[pt]
+        for neighbor in neighboors(pt):
+            c = region.at(neighbor)
+            if c == "." and neighbor not in distances:
+                distances[neighbor] = dist_to_pt + 1
+                queue.append(neighbor)
+    return distances
+
+
 # A* search to find the shortest path for all robots to reach a target
 def find_multi_path(region: Matrix, starts: list[Point]) -> int:
     # we don't want to block the robots at the start
@@ -78,16 +96,7 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
         region.set(pt, ".")
 
     # compute the distance from each point to the nearest target
-    # slow, but it's ok since it's only done once
-    distances: dict[Point, int] = {}
-    for x in range(region.w):
-        for y in range(region.h):
-            p = (x, y)
-            c = region.at(p)
-            if c == "S":
-                distances[p] = 0
-            elif c == ".":
-                distances[p] = dist_to_shelter(region, p)
+    distances: dict[Point, int] = dist_to_shelters(region)
 
     def max_dist(pts: State) -> int:
         return max(distances[pt] for pt in pts)
