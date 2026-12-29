@@ -129,10 +129,9 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
     # heap of (f, dist, pts) where f = dist + max_dist(pts)
     heap: list[tuple[int, int, State]] = [(max_dist(start_state), 0, start_state)]
 
-    worst = region.w * region.h * len(starts)
     # best distance for each point configuration
     # init to 0 since we reach the starts points in 0 steps
-    best: dict[tuple[Point, ...], int] = {tuple(starts): 0}
+    best: dict[State, int] = {start_state: 0}
     while heap:
         (f, dist, pts) = heapq.heappop(heap)
 
@@ -150,11 +149,12 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
                 # we can't move in this direction, let's skip it
                 continue
 
-            ranking = max_dist(next_pts)
             next_dist = dist + 1
-            if next_dist < best.get(next_pts, worst):
+            if next_dist < best.get(next_pts, float("inf")):
                 best[next_pts] = next_dist
-                heapq.heappush(heap, (next_dist + ranking, next_dist, next_pts))
+                heapq.heappush(
+                    heap, (next_dist + max_dist(next_pts), next_dist, next_pts)
+                )
 
     return -1
 
