@@ -58,6 +58,8 @@ def p1(content: str) -> int:
 # p2
 # --------------------------------------------------------------------------------
 
+type State = tuple[Point, ...]
+
 
 def find_path2(region: Matrix, start: Point) -> list[Point]:
     # BFS to find the shortest path from start to any of the targets
@@ -98,8 +100,8 @@ def find_dist(region: Matrix, start: Point) -> int:
 # A* search to find the shortest path for all robots to reach a target
 def find_multi_path(region: Matrix, starts: list[Point]) -> int:
     # we don't want to block the robots at the start
-    for start in starts:
-        region.set(start, ".")
+    for pt in starts:
+        region.set(pt, ".")
 
     # compute the distance from each point to the nearest target
     # slow, but it's ok since it's only done once
@@ -113,7 +115,7 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
             elif c == ".":
                 distances[p] = find_dist(region, p)
 
-    def max_dist(pts: list[Point]) -> int:
+    def max_dist(pts: State) -> int:
         return max(distances[pt] for pt in pts)
 
     # move point if possible, otherwise stay in place
@@ -123,8 +125,9 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
         # we can move if it's empty or a target, otherwise we stay in place
         return next_pt if c == "." or c == "S" else pt
 
+    start_state: State = tuple(starts)
     # heap of (f, dist, pts) where f = dist + max_dist(pts)
-    heap: list[tuple[int, int, list[Point]]] = [(max_dist(starts), 0, starts)]
+    heap: list[tuple[int, int, State]] = [(max_dist(start_state), 0, start_state)]
 
     worst = region.w * region.h * len(starts)
     # best distance for each point configuration
@@ -133,8 +136,7 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
     while heap:
         (f, dist, pts) = heapq.heappop(heap)
 
-        pts2 = tuple(pts)
-        if dist > best[pts2]:
+        if dist > best[pts]:
             continue
 
         if f == dist:
@@ -142,17 +144,16 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
             return dist
 
         for dir in [UP, RIGHT, DOWN, LEFT]:
-            next_pts: list[Point] = [move(pt, dir) for pt in pts]
+            next_pts: State = tuple(move(pt, dir) for pt in pts)
 
             if next_pts == pts:
                 # we can't move in this direction, let's skip it
                 continue
 
-            next_pts2 = tuple(next_pts)
             ranking = max_dist(next_pts)
             next_dist = dist + 1
-            if next_dist < best.get(next_pts2, worst):
-                best[next_pts2] = next_dist
+            if next_dist < best.get(next_pts, worst):
+                best[next_pts] = next_dist
                 heapq.heappush(heap, (next_dist + ranking, next_dist, next_pts))
 
     return -1
