@@ -109,8 +109,11 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
         return next_pt if c == "." or c == "S" else pt
 
     start_state: State = tuple(starts)
-    # heap of (estimate, dist, pts) where estimate = dist + max_dist(pts)
-    # this works because the best we can do is to move all robots to the nearest target, which is max_dist(pts)
+    # heap of (estimate, dist, pts)
+    # estimate = dist + max_dist(pts)
+    # this works because A* needs the real answer to be AT LEAST the estimate (and will most probably be greater)
+    #
+    # now the farthest robot needs at least max_dist(pts) more moves to reach a shelter, so the real answer is at least dist + max_dist(pts)
     heap: list[tuple[int, int, State]] = [(max_dist(start_state), 0, start_state)]
 
     # best distance for each point configuration
