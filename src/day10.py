@@ -100,19 +100,21 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
         return next_pt if c == "." or c == "S" else pt
 
     start_state: State = tuple(starts)
-    # heap of (f, dist, pts) where f = dist + max_dist(pts)
+    # heap of (estimate, dist, pts) where estimate = dist + max_dist(pts)
+    # this works because the best we can do is to move all robots to the nearest target, which is max_dist(pts)
     heap: list[tuple[int, int, State]] = [(max_dist(start_state), 0, start_state)]
 
     # best distance for each point configuration
     # init to 0 since we reach the starts points in 0 steps
     best: dict[State, int] = {start_state: 0}
+
     while heap:
-        (f, dist, pts) = heapq.heappop(heap)
+        (estimate, dist, pts) = heapq.heappop(heap)
 
         if dist > best[pts]:
             continue
 
-        if f == dist:
+        if estimate == dist:
             pp(f"[DDA] day10:: solution dist={dist}")
             return dist
 
