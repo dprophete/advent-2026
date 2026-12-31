@@ -8,4 +8,4 @@ Previous year (in gleam): https://github.com/dprophete/advent-2025
 
 ## running
 
-Edit [src/aoc2026.sh](./src/aoc26.sh) and change the day you want to run, then `./src/aoc26.sh` is your friend.
+Edit [aoc2026.sh](./aoc26.sh) and change the day you want to run, then `./aoc26.sh` is your friend.
