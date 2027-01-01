@@ -421,11 +421,11 @@ def p2(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 9: Peaceful Parlor")
-assert time_it(p1, "p1", "data/09_sample01.txt") == 290521
-assert time_it(p1, "p1", "data/09_sample02.txt") == 50104
-assert time_it(p1, "p1", "data/09_sample03.txt") == 1853455
-assert time_it(p1, "p1", "data/09_input.txt") == 7917584989
+assert time_it(p1, "data/09_sample01.txt") == 290521
+assert time_it(p1, "data/09_sample02.txt") == 50104
+assert time_it(p1, "data/09_sample03.txt") == 1853455
+assert time_it(p1, "data/09_input.txt") == 7917584989
 
-assert time_it(p2, "p2", "data/09_sample01.txt") == 662985
-assert time_it(p2, "p2", "data/09_sample03.txt") == 2663193
-assert time_it(p2, "p2", "data/09_input.txt") == 8683480323
+assert time_it(p2, "data/09_sample01.txt") == 662985
+assert time_it(p2, "data/09_sample03.txt") == 2663193
+assert time_it(p2, "data/09_input.txt") == 8683480323

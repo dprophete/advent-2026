@@ -43,13 +43,13 @@ def p2(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 2: Fulminating Farmland")
-assert time_it(p1, "p1", "data/02_sample01.txt") == 16
-assert time_it(p1, "p1", "data/02_sample02.txt") == 11
-assert time_it(p1, "p1", "data/02_sample03.txt") == 30
-assert time_it(p1, "p1", "data/02_sample04.txt") == 35
-assert time_it(p1, "p1", "data/02_input.txt") == 3665
-assert time_it(p2, "p2", "data/02_sample05.txt") == 32
-assert time_it(p2, "p2", "data/02_sample06.txt") == 33
-assert time_it(p2, "p2", "data/02_sample07.txt") == 55
-assert time_it(p2, "p2", "data/02_sample08.txt") == 103
-assert time_it(p2, "p2", "data/02_input.txt") == 6031
+assert time_it(p1, "data/02_sample01.txt") == 16
+assert time_it(p1, "data/02_sample02.txt") == 11
+assert time_it(p1, "data/02_sample03.txt") == 30
+assert time_it(p1, "data/02_sample04.txt") == 35
+assert time_it(p1, "data/02_input.txt") == 3665
+assert time_it(p2, "data/02_sample05.txt") == 32
+assert time_it(p2, "data/02_sample06.txt") == 33
+assert time_it(p2, "data/02_sample07.txt") == 55
+assert time_it(p2, "data/02_sample08.txt") == 103
+assert time_it(p2, "data/02_input.txt") == 6031

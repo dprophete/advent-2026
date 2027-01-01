@@ -188,6 +188,6 @@ def p2(content: str) -> Point:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 6: Obscured Airfield")
-assert time_it(p1, "p1", "data/06_sample.txt") == 6
-assert time_it(p1, "p1", "data/06_input.txt") == 1352
-assert time_it(p2, "p2", "data/06_input.txt") == (34, 55)
+assert time_it(p1, "data/06_sample.txt") == 6
+assert time_it(p1, "data/06_input.txt") == 1352
+assert time_it(p2, "data/06_input.txt") == (34, 55)

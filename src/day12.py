@@ -156,6 +156,7 @@ def p1(max_power: int):
 
         return main.shortcuts[max_power]["W"]["E"] - 1
 
+    inner.__name__ = f"p1 - {max_power}"
     return inner
 
 
@@ -164,16 +165,16 @@ def p1(max_power: int):
 # --------------------------------------------------------------------------------
 
 pp_day("Day 12: Unfathomable Workshop")
-assert time_it(p1(0), "p1 - 0", "data/12_sample.txt") == 6
-assert time_it(p1(1), "p1 - 1", "data/12_sample.txt") == 40
-assert time_it(p1(2), "p1 - 2", "data/12_sample.txt") == 222
-assert time_it(p1(3), "p1 - 3", "data/12_sample.txt") == 1168
-assert time_it(p1(4), "p1 - 4", "data/12_sample.txt") == 6006
-assert time_it(p1(5), "p1 - 5", "data/12_sample.txt") == 30520
-assert time_it(p1(6), "p1 - 6", "data/12_sample.txt") == 154062
-assert time_it(p1(9), "p1 - 9", "data/12_sample.txt") == 19472200
+assert time_it(p1(0), "data/12_sample.txt") == 6
+assert time_it(p1(1), "data/12_sample.txt") == 40
+assert time_it(p1(2), "data/12_sample.txt") == 222
+assert time_it(p1(3), "data/12_sample.txt") == 1168
+assert time_it(p1(4), "data/12_sample.txt") == 6006
+assert time_it(p1(5), "data/12_sample.txt") == 30520
+assert time_it(p1(6), "data/12_sample.txt") == 154062
+assert time_it(p1(9), "data/12_sample.txt") == 19472200
 
-assert time_it(p1(1), "p1 - 1", "data/12_input.txt") == 1250
-assert time_it(p1(2), "p1 - 2", "data/12_input.txt") == 38514
-assert time_it(p1(3), "p1 - 3", "data/12_input.txt") == 1176548
-assert time_it(p1(9), "p1 - 9", "data/12_input.txt") == 955035694227354
+assert time_it(p1(1), "data/12_input.txt") == 1250
+assert time_it(p1(2), "data/12_input.txt") == 38514
+assert time_it(p1(3), "data/12_input.txt") == 1176548
+assert time_it(p1(9), "data/12_input.txt") == 955035694227354

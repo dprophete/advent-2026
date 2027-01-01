@@ -92,7 +92,7 @@ def p2(content: str) -> str:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 8: Word Pass")
-assert time_it(p1, "p1", "data/08_sample.txt") == "dceacbed"
-assert time_it(p1, "p1", "data/08_input.txt") == "cjnrskcjnpwnrwcj"
-assert time_it(p2, "p2", "data/08_sample.txt") == "edebcaac"
-assert time_it(p2, "p2", "data/08_input.txt") == "npwsknjnpwskcjrn"
+assert time_it(p1, "data/08_sample.txt") == "dceacbed"
+assert time_it(p1, "data/08_input.txt") == "cjnrskcjnpwnrwcj"
+assert time_it(p2, "data/08_sample.txt") == "edebcaac"
+assert time_it(p2, "data/08_input.txt") == "npwsknjnpwskcjrn"

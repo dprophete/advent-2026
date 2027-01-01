@@ -44,7 +44,7 @@ def p2(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 1: Dusty Shed")
-assert time_it(p1, "p1", "data/01_sample.txt") == 186_276
-assert time_it(p1, "p1", "data/01_input.txt") == 64_195_560
-assert time_it(p2, "p2", "data/01_sample.txt") == 193_050
-assert time_it(p2, "p2", "data/01_input.txt") == 294_123_312
+assert time_it(p1, "data/01_sample.txt") == 186_276
+assert time_it(p1, "data/01_input.txt") == 64_195_560
+assert time_it(p2, "data/01_sample.txt") == 193_050
+assert time_it(p2, "data/01_input.txt") == 294_123_312

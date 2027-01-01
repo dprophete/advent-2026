@@ -28,9 +28,9 @@ def run_it(fn_to_run: Callable[[str], T], file: str) -> T:
     return fn_to_run(content.rstrip())
 
 
-def time_it(fn_to_run: Callable[[str], T], p: str, file: str) -> T:
+def time_it(fn_to_run: Callable[[str], T], file: str) -> T:
     global start
     start = time.perf_counter()
     res = run_it(fn_to_run, file)
-    pp(f"{p} : {file} -> {res}")
+    pp(f"{fn_to_run.__name__} : {file} -> {res}")
     return res

@@ -67,23 +67,23 @@ def p2(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 pp_day("Day 3: Foggy Forest")
-assert time_it(p1, "p1", "data/03_sample01.txt") == 1
-assert time_it(p1, "p1", "data/03_sample02.txt") == 1
-assert time_it(p1, "p1", "data/03_sample03.txt") == 1
-assert time_it(p1, "p1", "data/03_sample04.txt") == 1
-assert time_it(p1, "p1", "data/03_sample05.txt") == 2
-assert time_it(p1, "p1", "data/03_sample06.txt") == 2
-assert time_it(p1, "p1", "data/03_sample07.txt") == 2
-assert time_it(p1, "p1", "data/03_sample08.txt") == 2
-assert time_it(p1, "p1", "data/03_sample09.txt") == 5
-assert time_it(p1, "p1", "data/03_sample10.txt") == 30
-assert time_it(p1, "p1", "data/03_input.txt") == 329
-assert time_it(p2, "p2", "data/03_sample11.txt") == 1
-assert time_it(p2, "p2", "data/03_sample12.txt") == 1
-assert time_it(p2, "p2", "data/03_sample13.txt") == 1
-assert time_it(p2, "p2", "data/03_sample14.txt") == 1
-assert time_it(p2, "p2", "data/03_sample15.txt") == 6
-assert time_it(p2, "p2", "data/03_sample16.txt") == 6
-assert time_it(p2, "p2", "data/03_sample17.txt") == 5
-assert time_it(p2, "p2", "data/03_sample18.txt") == 196
-assert time_it(p2, "p2", "data/03_input.txt") == 1622
+assert time_it(p1, "data/03_sample01.txt") == 1
+assert time_it(p1, "data/03_sample02.txt") == 1
+assert time_it(p1, "data/03_sample03.txt") == 1
+assert time_it(p1, "data/03_sample04.txt") == 1
+assert time_it(p1, "data/03_sample05.txt") == 2
+assert time_it(p1, "data/03_sample06.txt") == 2
+assert time_it(p1, "data/03_sample07.txt") == 2
+assert time_it(p1, "data/03_sample08.txt") == 2
+assert time_it(p1, "data/03_sample09.txt") == 5
+assert time_it(p1, "data/03_sample10.txt") == 30
+assert time_it(p1, "data/03_input.txt") == 329
+assert time_it(p2, "data/03_sample11.txt") == 1
+assert time_it(p2, "data/03_sample12.txt") == 1
+assert time_it(p2, "data/03_sample13.txt") == 1
+assert time_it(p2, "data/03_sample14.txt") == 1
+assert time_it(p2, "data/03_sample15.txt") == 6
+assert time_it(p2, "data/03_sample16.txt") == 6
+assert time_it(p2, "data/03_sample17.txt") == 5
+assert time_it(p2, "data/03_sample18.txt") == 196
+assert time_it(p2, "data/03_input.txt") == 1622

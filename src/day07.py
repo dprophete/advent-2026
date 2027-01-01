@@ -171,6 +171,7 @@ def p2(solve_for: str):
         m = s.model()
         return (int_value(m, xs[solve_for]), int_value(m, ys[solve_for]))
 
+    inner.__name__ = f"p2 - {solve_for}"
     return inner
 
 
@@ -179,8 +180,8 @@ def p2(solve_for: str):
 # --------------------------------------------------------------------------------
 
 pp_day("Day 7: Lava Flows")
-assert time_it(p1, "p1", "data/07_sample.txt") == (10185, 13797)
-assert time_it(p1, "p1", "data/07_input.txt") == (18360, 14915)
-assert time_it(p2("SHOVEL"), "p2 - SHOVEL", "data/07_sample.txt") == (10185, 13797)
-assert time_it(p2("SHOVEL"), "p2 - SHOVEL", "data/07_input.txt") == (18360, 14915)
-assert time_it(p2("X"), "p2 - X", "data/07_input.txt") == (16807, 12500)
+assert time_it(p1, "data/07_sample.txt") == (10185, 13797)
+assert time_it(p1, "data/07_input.txt") == (18360, 14915)
+assert time_it(p2("SHOVEL"), "data/07_sample.txt") == (10185, 13797)
+assert time_it(p2("SHOVEL"), "data/07_input.txt") == (18360, 14915)
+assert time_it(p2("X"), "data/07_input.txt") == (16807, 12500)
