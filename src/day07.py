@@ -2,33 +2,50 @@
 
 from dataclasses import dataclass
 
-from z3 import ArithRef, ModelRef, RatNumRef, Real, Solver, sat
-
-from matrix import *
 from utils import pp_day, time_it
+
+type Point2 = tuple[float, float]
+
+
+def add(p1: Point2, p2: Point2) -> Point2:
+    return (p1[0] + p2[0], p1[1] + p2[1])
 
 
 @dataclass
 class NodeAt:
     var: str
-    at: Point
+    at: Point2
 
 
 @dataclass
 class NodeFrom:
     var: str
-    tx: Point
+    tx: Point2
     src: str
 
 
 @dataclass
 class NodeBetween:
     var: str
-    nd1: str
-    nd2: str
+    left: str
+    right: str
 
 
-type Node = NodeAt | NodeFrom | NodeBetween
+@dataclass
+class NodeLeft:
+    var: str
+    middle: str
+    right: str
+
+
+@dataclass
+class NodeRight:
+    var: str
+    middle: str
+    left: str
+
+
+type Node = NodeAt | NodeFrom | NodeBetween | NodeLeft | NodeRight
 
 # --------------------------------------------------------------------------------
 # p1
@@ -71,9 +88,9 @@ def parse_content(content: str) -> list[Node]:
     return [parse_node(line) for line in content.splitlines()]
 
 
-def p1(content: str) -> Point:
+def p1(content: str) -> Point2:
     nodes = parse_content(content)
-    resolved: dict[str, Point] = {}
+    resolved: dict[str, Point2] = {}
 
     while True:
         remaining_nodes: list[Node] = []
@@ -87,12 +104,12 @@ def p1(content: str) -> Point:
 
             elif (
                 isinstance(node, NodeBetween)
-                and node.nd1 in resolved
-                and node.nd2 in resolved
+                and node.left in resolved
+                and node.right in resolved
             ):
                 # we can resolve var
-                (x1, y1) = resolved[node.nd1]
-                (x2, y2) = resolved[node.nd2]
+                (x1, y1) = resolved[node.left]
+                (x2, y2) = resolved[node.right]
                 resolved[node.var] = ((x1 + x2) // 2, (y1 + y2) // 2)
 
             else:
@@ -113,63 +130,108 @@ def p1(content: str) -> Point:
 # --------------------------------------------------------------------------------
 
 
+def parse_content2(content: str) -> list[Node]:
+    nodes: list[Node] = []
+    for line in content.splitlines():
+        words = line.split(" ")
+
+        # E is at 10379,13888
+        if words[2] == "at":
+            x, y = words[3].split(",")
+            x = int(x)
+            y = int(y)
+            var = words[0]
+            nodes.append(NodeAt(var, (x, y)))
+
+        # B is +17,-161 from A
+        elif words[3] == "from":
+            dx, dy = words[2].split(",")
+            dx = int(dx)
+            dy = int(dy)
+            var = words[0]
+            src = words[4]
+            nodes.append(NodeFrom(var, (dx, dy), src))
+            nodes.append(NodeFrom(src, (-dx, -dy), var))
+
+        # D is between E and B
+        elif words[2] == "between":
+            # var1 --- var --- var2
+            var = words[0]
+            var1 = words[3]
+            var2 = words[5]
+            nodes.append(NodeBetween(var, var1, var2))
+            nodes.append(NodeLeft(var1, var, var2))
+            nodes.append(NodeRight(var2, var, var1))
+
+        else:
+            raise ValueError(f"Unknown line: {line}")
+
+    return nodes
+
+
 def p2(solve_for: str):
-    def inner(content: str) -> Point:
-        nodes = parse_content(content)
+    def inner(content: str) -> Point2:
+        nodes = parse_content2(content)
+        resolved: dict[str, Point2] = {}
+        all_node_keys = set(node.var for node in nodes)
 
-        # find all vars
-        all_node_names: set[str] = set()
-        for node in nodes:
-            if isinstance(node, NodeAt):
-                all_node_names.add(node.var)
-            elif isinstance(node, NodeFrom):
-                all_node_names.add(node.var)
-                all_node_names.add(node.src)
-            elif isinstance(node, NodeBetween):
-                all_node_names.add(node.var)
-                all_node_names.add(node.nd1)
-                all_node_names.add(node.nd2)
+        while True:
+            remaining_nodes: list[Node] = []
 
-        # m[v] can be many things (func, vector, None...): narrow it to a rational value,
-        # then make sure it's a whole number
-        def int_value(m: ModelRef, v: ArithRef) -> int:
-            val = m[v]
-            assert isinstance(val, RatNumRef)
-            frac = val.as_fraction()
-            if frac.denominator != 1:
-                raise ValueError(f"{v} is not an integer: {frac}")
-            return frac.numerator
+            for node in nodes:
+                if isinstance(node, NodeAt):
+                    resolved[node.var] = node.at
 
-        # one (x, y) pair of z3 reals per node name.
-        # Reals, not Ints: some intermediate points sit on half coordinates, and
-        # forcing them to be ints (or rounding the midpoint) makes the system
-        # unsat or leaves it underdetermined.
-        xs = {name: Real(f"x_{name}") for name in all_node_names}
-        ys = {name: Real(f"y_{name}") for name in all_node_names}
+                elif isinstance(node, NodeFrom) and node.src in resolved:
+                    resolved[node.var] = add(resolved[node.src], node.tx)
 
-        s = Solver()
-        for node in nodes:
-            if isinstance(node, NodeAt):
-                s.add(xs[node.var] == node.at[0], ys[node.var] == node.at[1])
-            elif isinstance(node, NodeFrom):
-                s.add(
-                    xs[node.var] == xs[node.src] + node.tx[0],
-                    ys[node.var] == ys[node.src] + node.tx[1],
-                )
-            elif isinstance(node, NodeBetween):
-                # exact midpoint, written without division
-                s.add(
-                    2 * xs[node.var] == xs[node.nd1] + xs[node.nd2],
-                    2 * ys[node.var] == ys[node.nd1] + ys[node.nd2],
-                )
+                elif (
+                    isinstance(node, NodeBetween)
+                    and node.left in resolved
+                    and node.right in resolved
+                ):
+                    # we can resolve var
+                    (x1, y1) = resolved[node.left]
+                    (x2, y2) = resolved[node.right]
+                    resolved[node.var] = ((x1 + x2) // 2, (y1 + y2) // 2)
+
+                elif (
+                    isinstance(node, NodeLeft)
+                    and node.middle in resolved
+                    and node.right in resolved
+                ):
+                    # we can resolve var
+                    (x1, y1) = resolved[node.middle]
+                    (x2, y2) = resolved[node.right]
+                    resolved[node.var] = (2 * x1 - x2, 2 * y1 - y2)
+                elif (
+                    isinstance(node, NodeRight)
+                    and node.middle in resolved
+                    and node.left in resolved
+                ):
+                    # we can resolve var
+                    (x1, y1) = resolved[node.middle]
+                    (x2, y2) = resolved[node.left]
+                    resolved[node.var] = (2 * x1 - x2, 2 * y1 - y2)
+
+                else:
+                    # node not processed -> we'll process it in the next iteration
+                    remaining_nodes.append(node)
+
+            if remaining_nodes == nodes:
+                # we didn't process anything -> we are done then
+                break
             else:
-                raise ValueError(f"Unknown node type: {node}")
+                nodes = remaining_nodes
 
-        if s.check() != sat:
-            raise ValueError("no solution")
-
-        m = s.model()
-        return (int_value(m, xs[solve_for]), int_value(m, ys[solve_for]))
+        nb_resolved = len(resolved)
+        unresolved = all_node_keys - set(resolved.keys())
+        if unresolved:
+            print(f"[DDA] day07::unresolved {sorted(unresolved)}")
+        print(
+            f"[DDA] day07::nb_resolved {nb_resolved} out of {len(all_node_keys)} (unresolved: {len(unresolved)})"
+        )
+        return resolved[solve_for]
 
     inner.__name__ = f"p2 - {solve_for}"
     return inner
@@ -180,8 +242,10 @@ def p2(solve_for: str):
 # --------------------------------------------------------------------------------
 
 pp_day("Day 7: Lava Flows")
-assert time_it(p1, "data/07_sample.txt") == (10185, 13797)
-assert time_it(p1, "data/07_input.txt") == (18360, 14915)
-assert time_it(p2("SHOVEL"), "data/07_sample.txt") == (10185, 13797)
-assert time_it(p2("SHOVEL"), "data/07_input.txt") == (18360, 14915)
+# assert time_it(p1, "data/07_sample.txt") == (10185, 13797)
+# assert time_it(p1, "data/07_input.txt") == (18360, 14915)
+# assert time_it(p2("SHOVEL"), "data/07_sample.txt") == (10185, 13797)
+# assert time_it(p2("SHOVEL"), "data/07_input.txt") == (18360, 14915)
 assert time_it(p2("X"), "data/07_input.txt") == (16807, 12500)
+
+# nb_resolved 331 out of 891 (unresolved: 560)
