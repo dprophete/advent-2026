@@ -23,20 +23,20 @@ pp_dir_map: dict[Point, str] = {
 }
 
 
-def parse_content(content: str) -> list[Matrix]:
+def parse_content(content: str) -> list[Matrix[str]]:
     regions = content.split("\n\n")
 
-    def create_mx(region: str) -> Matrix:
+    def create_mx(region: str) -> Matrix[str]:
         mat = [list(line) for line in region.splitlines()]
         w = len(mat[0])
         h = len(mat)
-        return Matrix(w, h, mat, char_map)
+        return Matrix(w, h, mat, char_map, "%")
 
     return [create_mx(region) for region in regions]
 
 
 # BFS to find the shortest path from start to the nearest shelter
-def dist_to_shelter(region: Matrix, start: Point) -> int:
+def dist_to_shelter(region: Matrix[str], start: Point) -> int:
     queue: deque[tuple[Point, int]] = deque([(start, 0)])  # pos, path
     visited: set[Point] = set()
     while queue:
@@ -53,7 +53,7 @@ def dist_to_shelter(region: Matrix, start: Point) -> int:
     return -1
 
 
-def solve_region(region: Matrix) -> int:
+def solve_region(region: Matrix[str]) -> int:
     region.pp()
     robots = region.find_all("@")
     return sum(dist_to_shelter(region, r) for r in robots)
@@ -74,7 +74,7 @@ type State = tuple[Point, ...]
 # BFS to find the shortest path from all points to the nearest shelter
 # it's a little easier than normal BFS: we start from all shelters and expand until we reach all points
 # so the first time we reach a point is the shortest path to the nearest shelter
-def dist_to_shelters(region: Matrix) -> dict[Point, int]:
+def dist_to_shelters(region: Matrix[str]) -> dict[Point, int]:
     shelters = region.find_all("S")
     distances: dict[Point, int] = {s: 0 for s in shelters}
     queue: deque[Point] = deque(shelters)
@@ -90,7 +90,7 @@ def dist_to_shelters(region: Matrix) -> dict[Point, int]:
 
 
 # A* search to find the shortest path for all robots to reach a target
-def find_multi_path(region: Matrix, starts: list[Point]) -> int:
+def find_multi_path(region: Matrix[str], starts: list[Point]) -> int:
     # we don't want to block the robots at the start
     for pt in starts:
         region.set(pt, ".")
@@ -103,7 +103,7 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
 
     # move point if possible, otherwise stay in place
     def move(pt: Point, dir: Point) -> Point:
-        next_pt = add(pt, dir)
+        next_pt = add_pt(pt, dir)
         c = region.at(next_pt)
         # we can move if it's empty or a target, otherwise we stay in place
         return next_pt if c == "." or c == "S" else pt
@@ -147,7 +147,7 @@ def find_multi_path(region: Matrix, starts: list[Point]) -> int:
     return -1
 
 
-def solve_region2(region: Matrix) -> int:
+def solve_region2(region: Matrix[str]) -> int:
     region.pp()
     robots = region.find_all("@")
     return find_multi_path(region, robots)

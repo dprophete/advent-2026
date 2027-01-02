@@ -83,7 +83,7 @@ def p1(content: str) -> Point:
                 resolved[node.var] = node.at
 
             elif isinstance(node, NodeFrom) and node.src in resolved:
-                resolved[node.var] = add(resolved[node.src], node.tx)
+                resolved[node.var] = add_pt(resolved[node.src], node.tx)
 
             elif (
                 isinstance(node, NodeBetween)

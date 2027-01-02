@@ -83,13 +83,13 @@ def could_connect_up(c: str) -> bool:
     return c == "." or connect_up(c)
 
 
-def parse_content(content: str) -> Matrix:
+def parse_content(content: str) -> Matrix[str]:
     mat = [list(line) for line in content.splitlines()]
     size = len(mat)
-    return Matrix(size, size, mat, char_map)
+    return Matrix(size, size, mat, char_map, "%")
 
 
-def guess_cell(mat: Matrix, pos: Point) -> str:
+def guess_cell(mat: Matrix[str], pos: Point) -> str:
     cell = mat.at(pos)
     if cell != ".":
         return cell
@@ -190,7 +190,7 @@ def guess_cell(mat: Matrix, pos: Point) -> str:
     return cell
 
 
-def optimize(mat: Matrix) -> Matrix:
+def optimize(mat: Matrix[str]) -> Matrix[str]:
     changed = True
     while changed:
         changed = False
@@ -205,7 +205,7 @@ def optimize(mat: Matrix) -> Matrix:
     return mat
 
 
-def compute_cost(mat: Matrix) -> int:
+def compute_cost(mat: Matrix[str]) -> int:
     cost = 0
     for x in range(mat.w):
         for y in range(mat.h):
@@ -227,7 +227,7 @@ def p1(content: str) -> int:
 # --------------------------------------------------------------------------------
 
 
-def get_candidates(mat: Matrix, pos: Point) -> list[str]:
+def get_candidates(mat: Matrix[str], pos: Point) -> list[str]:
     # see if we can connect 2 corner shapes
     (up, left, right, down) = mat.neighboors(pos)
 
@@ -323,7 +323,7 @@ def next_dir(dir: Point, c: str) -> Point:
     raise ValueError()
 
 
-def find_loop_length(mat: Matrix) -> int:
+def find_loop_length(mat: Matrix[str]) -> int:
     # this is tricky because the loop could technically start anywhere, so we need to find a starting point
     visited: set[Point] = set()
 
@@ -350,7 +350,7 @@ def find_loop_length(mat: Matrix) -> int:
 
 
 def follow_path(
-    mat: Matrix, start: Point, dir: Point, visited: set[Point]
+    mat: Matrix[str], start: Point, dir: Point, visited: set[Point]
 ) -> int | None:
     # walk the path until we reach a cell we already visited (returns the path length),
     try:
@@ -358,7 +358,7 @@ def follow_path(
         path_length = 0
         while True:
             path_length += 1
-            pos = add(pos, dir)
+            pos = add_pt(pos, dir)
             if pos in visited:
                 return path_length
             visited.add(pos)
@@ -367,12 +367,12 @@ def follow_path(
         return None
 
 
-def find_max_loop_length(mat: Matrix) -> int:
+def find_max_loop_length(mat: Matrix[str]) -> int:
     # every cell that is not a '#' must be part of the loop
     return len([c for row in mat.mat for c in row if c != "#"])
 
 
-def find_first_dot(mat: Matrix) -> Point | None:
+def find_first_dot(mat: Matrix[str]) -> Point | None:
     for x in range(mat.w):
         for y in range(mat.h):
             if mat.at((x, y)) == ".":
@@ -380,7 +380,7 @@ def find_first_dot(mat: Matrix) -> Point | None:
     return None
 
 
-def do_it(mat: Matrix) -> Matrix:
+def do_it(mat: Matrix[str]) -> Matrix[str]:
     max_loop_length: int = find_max_loop_length(mat)
 
     queue = [mat]

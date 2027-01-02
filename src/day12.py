@@ -26,8 +26,8 @@ delta: dict[Side, Point] = {"N": (0, -1), "S": (0, 1), "E": (1, 0), "W": (-1, 0)
 @dataclass
 class Room:
     name: str
-    mundane: Matrix
-    recursive: Matrix
+    mundane: Matrix[str]
+    recursive: Matrix[str]
     shortcuts: dict[int, dict[Side, dict[Side, int]]] = field(default_factory=dict)
 
 
@@ -41,12 +41,12 @@ def parse_content(content: str) -> dict[str, Room]:
         mat = [list(line) for line in parts[1].splitlines()]
         w = len(mat[0])
         h = len(mat)
-        recursive = Matrix(w, h, mat, {})
+        recursive = Matrix(w, h, mat, {}, "%")
 
         mat = [list(line) for line in parts[2].splitlines()]
         w = len(mat[0])
         h = len(mat)
-        mundane = Matrix(w, h, mat, {})
+        mundane = Matrix(w, h, mat, {}, "%")
 
         return Room(room, mundane, recursive)
 
