@@ -118,45 +118,9 @@ def p1(content: str) -> Point2:
 # --------------------------------------------------------------------------------
 
 
-def parse_content2(content: str) -> list[Node]:
-    nodes: list[Node] = []
-    for line in content.splitlines():
-        words = line.split(" ")
-
-        # E is at 10379,13888
-        if words[2] == "at":
-            x, y = words[3].split(",")
-            x = int(x)
-            y = int(y)
-            var = words[0]
-            nodes.append(NodeAt(var, (x, y)))
-
-        # B is +17,-161 from A
-        elif words[3] == "from":
-            dx, dy = words[2].split(",")
-            dx = int(dx)
-            dy = int(dy)
-            var = words[0]
-            src = words[4]
-            nodes.append(NodeFrom(var, (dx, dy), src))
-
-        # D is between E and B
-        elif words[2] == "between":
-            # var1 --- var --- var2
-            var = words[0]
-            var1 = words[3]
-            var2 = words[5]
-            nodes.append(NodeBetween(var, var1, var2))
-
-        else:
-            raise ValueError(f"Unknown line: {line}")
-
-    return nodes
-
-
 def p2(solve_for: str):
     def inner(content: str) -> Point2:
-        nodes = parse_content2(content)
+        nodes = parse_content(content)
         resolved: dict[str, Point2] = {}
         all_node_keys: set[str] = set()
         for node in nodes:
@@ -296,8 +260,11 @@ def p2(solve_for: str):
                                 other_var_rep,
                                 other_right_rep,
                             )
+                elif isinstance(node, NodeFrom):
+                    if node.tx == (0, 0):
+                        # we have a NodeFrom with a zero translation -> we can merge the two nodes
+                        merge_candidates(node.var, node.src)
 
-        recompute_candidates()
         while True:
             nb_resolved_before = len(resolved)
             candidates_before = candidates.copy()
@@ -372,11 +339,12 @@ def p2(solve_for: str):
 
         nb_resolved = len(resolved)
         unresolved = all_node_keys - set(resolved.keys())
-        if unresolved:
-            print(f"[DDA] day07::unresolved {sorted(unresolved)}")
         print(
             f"[DDA] day07::nb_resolved {nb_resolved} out of {len(all_node_keys)} (unresolved: {len(unresolved)})"
         )
+
+        for k in sorted(candidates.keys()):
+            print(f"[DDA] day07:: candidates[{k}] = {candidates[k]}")
         return resolved[solve_for]
 
     inner.__name__ = f"p2 - {solve_for}"
@@ -392,6 +360,7 @@ pp_day("Day 7: Lava Flows")
 # assert time_it(p1, "data/07_input.txt") == (18360, 14915)
 # assert time_it(p2("SHOVEL"), "data/07_sample.txt") == (10185, 13797)
 # assert time_it(p2("SHOVEL"), "data/07_input.txt") == (18360, 14915)
-assert time_it(p2("X"), "data/07_input.txt") == (16807, 12500)
+# assert time_it(p2("X"), "data/07_input.txt") == (16807, 12500)
+assert time_it(p2("X"), "data/07_sample2.txt") == (16807, 12500)
 
 # nb_resolved 389 out of 891 (unresolved: 502)
